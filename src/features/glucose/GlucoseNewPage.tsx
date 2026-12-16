@@ -27,7 +27,7 @@ export default function GlucoseNewPage() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-col gap-4 p-4">
+    <div className="flex flex-col gap-4">
       <PageHeader title="Add reading" backTo={from} />
       {settings.isPending ? (
         <ListSkeleton rows={3} />
@@ -43,6 +43,6 @@ export default function GlucoseNewPage() {
           onSubmit={save}
         />
       )}
-    </main>
+    </div>
   );
 }

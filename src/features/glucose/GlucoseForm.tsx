@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '../../components/ui/Button';
+import { OfflineHint } from '../../components/ui/OfflineHint';
+import { useOnlineStatus } from '../../lib/useOnlineStatus';
 import { DateTimeFields } from '../../components/ui/DateTimeFields';
 import { Field } from '../../components/ui/Field';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
@@ -29,6 +31,7 @@ export function GlucoseForm({ initialValues, timeZone, timeHint, onSubmit }: Glu
     control,
     formState: { errors, isSubmitting },
   } = useForm<GlucoseFormValues>({ resolver: zodResolver(schema), defaultValues: initialValues });
+  const online = useOnlineStatus();
   const [serverError, setServerError] = useState<string | null>(null);
   const unit = useWatch({ control, name: 'unit' });
 
@@ -78,9 +81,10 @@ export function GlucoseForm({ initialValues, timeZone, timeHint, onSubmit }: Glu
           {serverError}
         </p>
       ) : null}
-      <Button type="submit" tone="glucose" loading={isSubmitting}>
+      <Button type="submit" tone="glucose" loading={isSubmitting} disabled={!online}>
         {isSubmitting ? 'Saving…' : 'Save reading'}
       </Button>
+      <OfflineHint />
     </form>
   );
 }

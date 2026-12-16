@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '../../components/ui/Button';
+import { OfflineHint } from '../../components/ui/OfflineHint';
+import { useOnlineStatus } from '../../lib/useOnlineStatus';
 import { DateTimeFields } from '../../components/ui/DateTimeFields';
 import { TextArea } from '../../components/ui/TextArea';
 import { toUserMessage } from '../../lib/errors';
@@ -26,6 +28,7 @@ export function MealForm({ initialValues, timeZone, timeHint, onSubmit }: MealFo
     control,
     formState: { errors, isSubmitting },
   } = useForm<MealFormValues>({ resolver: zodResolver(schema), defaultValues: initialValues });
+  const online = useOnlineStatus();
   const [serverError, setServerError] = useState<string | null>(null);
   const category = useWatch({ control, name: 'category' });
   const description = useWatch({ control, name: 'description' });
@@ -75,9 +78,10 @@ export function MealForm({ initialValues, timeZone, timeHint, onSubmit }: MealFo
           {serverError}
         </p>
       ) : null}
-      <Button type="submit" tone="meal" loading={isSubmitting}>
+      <Button type="submit" tone="meal" loading={isSubmitting} disabled={!online}>
         {isSubmitting ? 'Saving…' : 'Save meal'}
       </Button>
+      <OfflineHint />
     </form>
   );
 }

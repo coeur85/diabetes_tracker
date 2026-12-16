@@ -1,5 +1,6 @@
 import { createBrowserRouter, type RouteObject } from 'react-router';
 import { AuthGuard } from './AuthGuard';
+import { Layout } from './Layout';
 import LoginPage from '../features/auth/LoginPage';
 import DashboardPage from '../features/dashboard/DashboardPage';
 import GlucoseEditPage from '../features/glucose/GlucoseEditPage';
@@ -16,20 +17,24 @@ import SettingsPage from '../features/settings/SettingsPage';
 export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
   {
-    // Guarded layout. The bottom nav arrives in Phase 5.
     element: <AuthGuard />,
     children: [
-      { index: true, element: <DashboardPage /> },
-      { path: 'glucose', element: <GlucoseListPage /> },
-      { path: 'glucose/new', element: <GlucoseNewPage /> },
-      { path: 'glucose/:id', element: <GlucoseEditPage /> },
-      { path: 'insulin', element: <InsulinListPage /> },
-      { path: 'insulin/new', element: <InsulinNewPage /> },
-      { path: 'insulin/:id', element: <InsulinEditPage /> },
-      { path: 'meals', element: <MealListPage /> },
-      { path: 'meals/new', element: <MealNewPage /> },
-      { path: 'meals/:id', element: <MealEditPage /> },
-      { path: 'settings', element: <SettingsPage /> },
+      {
+        element: <Layout />,
+        children: [
+          { index: true, element: <DashboardPage /> },
+          { path: 'glucose', element: <GlucoseListPage /> },
+          { path: 'glucose/new', element: <GlucoseNewPage /> },
+          { path: 'glucose/:id', element: <GlucoseEditPage /> },
+          { path: 'insulin', element: <InsulinListPage /> },
+          { path: 'insulin/new', element: <InsulinNewPage /> },
+          { path: 'insulin/:id', element: <InsulinEditPage /> },
+          { path: 'meals', element: <MealListPage /> },
+          { path: 'meals/new', element: <MealNewPage /> },
+          { path: 'meals/:id', element: <MealEditPage /> },
+          { path: 'settings', element: <SettingsPage /> },
+        ],
+      },
     ],
   },
 ];

@@ -3,6 +3,7 @@ import {
   combineDateTime,
   currentTimeZone,
   formatInZone,
+  formatRelative,
   formatTimeInZone,
   localDayRange,
   zonedDateParts,
@@ -87,5 +88,38 @@ describe('zonedDateParts and formatTimeInZone', () => {
 
   it('formats only the time in the given zone', () => {
     expect(formatTimeInZone('2026-03-10T05:30:00Z', 'Asia/Tokyo', 'en-GB')).toBe('14:30');
+  });
+});
+
+describe('formatRelative', () => {
+  const zone = 'Africa/Cairo'; // UTC+2 in winter
+  const now = new Date('2026-01-15T10:00:00Z'); // 12:00 in Cairo
+  const rel = (iso: string, tz = zone, at = now) => formatRelative(iso, at, tz, 'en-GB');
+
+  it('says just now under a minute, and for slight clock skew', () => {
+    expect(rel('2026-01-15T09:59:30Z')).toBe('Just now');
+    expect(rel('2026-01-15T10:00:30Z')).toBe('Just now');
+  });
+  it('uses minutes under an hour', () => {
+    expect(rel('2026-01-15T09:22:00Z')).toBe('38 min ago');
+  });
+  it('uses hours and minutes later the same day', () => {
+    expect(rel('2026-01-15T07:50:00Z')).toBe('2 h 10 min ago');
+    expect(rel('2026-01-15T08:00:00Z')).toBe('2 h ago');
+  });
+  it('says yesterday with the time for the previous calendar day', () => {
+    expect(rel('2026-01-14T20:15:00Z')).toBe('Yesterday 22:15');
+  });
+  it('uses yesterday by calendar day even when under 24 hours', () => {
+    const early = new Date('2026-01-15T00:30:00Z'); // 02:30 Cairo
+    expect(rel('2026-01-14T21:30:00Z', zone, early)).toBe('Yesterday 23:30');
+  });
+  it('shows the date when older than yesterday', () => {
+    expect(rel('2026-01-10T10:00:00Z')).toBe('10 Jan 2026');
+  });
+  it('compares calendar days in the given zone', () => {
+    // 23:30 UTC on the 14th is already the 15th in Cairo (same day as now), but still the 14th in UTC.
+    expect(rel('2026-01-14T23:30:00Z')).toBe('10 h 30 min ago');
+    expect(rel('2026-01-14T23:30:00Z', 'UTC')).toBe('Yesterday 23:30');
   });
 });

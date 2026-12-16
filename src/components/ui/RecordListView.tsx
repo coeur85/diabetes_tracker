@@ -88,7 +88,7 @@ export function RecordListView<T>({
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-col gap-4 p-4">
+    <div className="flex flex-col gap-4">
       <PageHeader
         title={title}
         backTo="/"
@@ -99,6 +99,6 @@ export function RecordListView<T>({
         }
       />
       {body}
-    </main>
+    </div>
   );
 }

@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '../../components/ui/Button';
+import { OfflineHint } from '../../components/ui/OfflineHint';
+import { useOnlineStatus } from '../../lib/useOnlineStatus';
 import { DateTimeFields } from '../../components/ui/DateTimeFields';
 import { toUserMessage } from '../../lib/errors';
 import { insulinSchema, type InsulinFormValues } from './schema';
@@ -21,6 +23,7 @@ export function InsulinForm({ initialValues, timeZone, timeHint, onSubmit }: Ins
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<InsulinFormValues>({ resolver: zodResolver(schema), defaultValues: initialValues });
+  const online = useOnlineStatus();
   const [serverError, setServerError] = useState<string | null>(null);
 
   const submit = handleSubmit(async (values) => {
@@ -46,9 +49,10 @@ export function InsulinForm({ initialValues, timeZone, timeHint, onSubmit }: Ins
           {serverError}
         </p>
       ) : null}
-      <Button type="submit" tone="insulin" loading={isSubmitting}>
+      <Button type="submit" tone="insulin" loading={isSubmitting} disabled={!online}>
         {isSubmitting ? 'Saving…' : 'Save injection'}
       </Button>
+      <OfflineHint />
     </form>
   );
 }

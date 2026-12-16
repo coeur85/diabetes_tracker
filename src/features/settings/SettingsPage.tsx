@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../components/ui/Button';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { getSupabase } from '../../lib/supabase';
 import { toUserMessage } from '../../lib/errors';
@@ -32,11 +33,8 @@ export default function SettingsPage() {
   const error = settings.error ?? updateUnit.error;
 
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-col gap-6 p-4">
-      <Link to="/" className="text-[17px] font-medium underline">
-        Back
-      </Link>
-      <h1 className="text-[28px] font-bold">Settings</h1>
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Settings" backTo="/" />
 
       <section className="flex flex-col gap-2" aria-labelledby="unit-heading">
         <h2 id="unit-heading" className="text-[20px] font-bold">
@@ -66,6 +64,6 @@ export default function SettingsPage() {
       <Button variant="secondary" onClick={() => void logOut()} loading={loggingOut}>
         Log out
       </Button>
-    </main>
+    </div>
   );
 }

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { Button } from '../../components/ui/Button';
+import { OfflineHint } from '../../components/ui/OfflineHint';
+import { useOnlineStatus } from '../../lib/useOnlineStatus';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
@@ -22,6 +24,7 @@ export default function GlucoseEditPage() {
   const reading = useGlucoseReading(id);
   const update = useUpdateGlucose(id);
   const remove = useDeleteGlucose(id);
+  const online = useOnlineStatus();
   const toast = useToast();
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
@@ -85,9 +88,10 @@ export default function GlucoseEditPage() {
             {deleteError}
           </p>
         ) : null}
-        <Button variant="danger" onClick={() => setConfirming(true)}>
+        <Button variant="danger" disabled={!online} onClick={() => setConfirming(true)}>
           Delete reading
         </Button>
+        <OfflineHint />
         <ConfirmDialog
           open={confirming}
           title="Delete this reading?"
@@ -103,9 +107,9 @@ export default function GlucoseEditPage() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-col gap-4 p-4">
+    <div className="flex flex-col gap-4">
       {header}
       {content}
-    </main>
+    </div>
   );
 }

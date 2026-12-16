@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { Button } from '../../components/ui/Button';
+import { OfflineHint } from '../../components/ui/OfflineHint';
+import { useOnlineStatus } from '../../lib/useOnlineStatus';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
@@ -22,6 +24,7 @@ export default function MealEditPage() {
   const meal = useMeal(id);
   const update = useUpdateMeal(id);
   const remove = useDeleteMeal(id);
+  const online = useOnlineStatus();
   const toast = useToast();
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
@@ -87,9 +90,10 @@ export default function MealEditPage() {
             {deleteError}
           </p>
         ) : null}
-        <Button variant="danger" onClick={() => setConfirming(true)}>
+        <Button variant="danger" disabled={!online} onClick={() => setConfirming(true)}>
           Delete meal
         </Button>
+        <OfflineHint />
         <ConfirmDialog
           open={confirming}
           title="Delete this meal?"
@@ -105,9 +109,9 @@ export default function MealEditPage() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-col gap-4 p-4">
+    <div className="flex flex-col gap-4">
       <PageHeader title="Edit meal" backTo={from} />
       {content}
-    </main>
+    </div>
   );
 }

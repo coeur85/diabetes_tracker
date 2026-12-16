@@ -44,6 +44,10 @@
   html {
     font-size: 17px;
   }
+  :focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
   body {
     background-color: var(--paper);
     color: var(--ink);
