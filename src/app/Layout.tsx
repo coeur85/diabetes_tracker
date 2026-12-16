@@ -37,7 +37,7 @@ export function Layout() {
     <div className="min-h-dvh">
       <OfflineBanner />
       <main
-        className={`mx-auto w-full max-w-lg px-4 pt-4 ${
+        className={`mx-auto w-full max-w-lg px-4 pt-[calc(1rem+env(safe-area-inset-top))] ${
           showNav
             ? 'pb-[calc(6rem+env(safe-area-inset-bottom))]'
             : 'pb-[calc(2rem+env(safe-area-inset-bottom))]'

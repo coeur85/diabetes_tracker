@@ -60,6 +60,20 @@ Sign-ups are disabled, so the single user is created by hand in the Supabase das
    **Auto Confirm User**.
 3. Log in to the app with that email and password. Your settings row is created on first login.
 
+## Installing the app (PWA)
+
+- **Android (Chrome):** open the site, then menu -> **Install app**.
+- **iPhone (Safari):** open the site, tap **Share** -> **Add to Home Screen**, then open the installed
+  app and log in once (it has its own storage, separate from Safari).
+
+The service worker caches only the app shell (scripts, styles, fonts, icons). Medical records and
+all Supabase requests always go to the network and are never stored on the device. Without a
+connection the app opens, shows an offline banner and disables saving.
+
+When a new version is deployed, a bar offers **Reload** or **Later**. The app never reloads by
+itself, so a half-filled form is not lost. Regenerate icons from `public/icon.svg` with
+`npm run generate-pwa-assets`.
+
 ## Branch model
 
 - Feature branch -> PR -> `main`: deploys to **staging**.

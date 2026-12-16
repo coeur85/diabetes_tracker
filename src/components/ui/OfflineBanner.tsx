@@ -6,7 +6,7 @@ export function OfflineBanner() {
   return (
     <div role="status" className="sticky top-0 z-40">
       {online ? null : (
-        <p className="bg-ink px-4 py-3 text-center text-[15px] font-medium text-paper">
+        <p className="bg-ink px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] text-center text-[15px] font-medium text-paper">
           You&apos;re offline. New entries can&apos;t be saved until you reconnect.
         </p>
       )}
