@@ -1,0 +1,12 @@
+node_modules
+dist
+*.local
+.env*
+!.env.example
+.wrangler
+supabase/.temp
+playwright-report
+test-results
+coverage
+*.tsbuildinfo
+.DS_Store

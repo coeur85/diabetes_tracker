@@ -1,0 +1,70 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/atkinson-hyperlegible-next';
+
+/* Design tokens (plan section 6). Light is the default; dark follows the system. */
+:root {
+  --paper: #f2f5f6;
+  --ink: #14212b;
+  --ink-muted: #46596a;
+  --hairline: #cfd8dd;
+  --glucose: #0e6e8c;
+  --insulin: #5b3fa8;
+  --meal: #8f5600;
+  --error: #b3261e;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0e181e;
+    --ink: #e4ecf0;
+    --ink-muted: #9fb2bf;
+    --hairline: #26363f;
+    --glucose: #5fc3e0;
+    --insulin: #b7a4f0;
+    --meal: #e0a84a;
+    /* The plan gives no dark error colour; lightened here to keep AA contrast on dark paper. */
+    --error: #f2b8b5;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-hairline: var(--hairline);
+  --color-glucose: var(--glucose);
+  --color-insulin: var(--insulin);
+  --color-meal: var(--meal);
+  --color-error: var(--error);
+  --font-sans: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    font-size: 17px;
+  }
+  body {
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    margin: 0;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
