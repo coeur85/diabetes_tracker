@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { combineDateTime, currentTimeZone, formatInZone, localDayRange } from './datetime';
+import {
+  combineDateTime,
+  currentTimeZone,
+  formatInZone,
+  formatTimeInZone,
+  localDayRange,
+  zonedDateParts,
+} from './datetime';
 
 describe('localDayRange', () => {
   it('returns UTC bounds for a Cairo day (UTC+2 in winter)', () => {
@@ -58,5 +65,27 @@ describe('formatInZone', () => {
 describe('currentTimeZone', () => {
   it('returns a non-empty IANA zone name', () => {
     expect(currentTimeZone().length).toBeGreaterThan(0);
+  });
+});
+
+describe('zonedDateParts and formatTimeInZone', () => {
+  it('shows the wall-clock date and time in the given zone', () => {
+    expect(zonedDateParts('2026-03-10T05:30:00Z', 'Asia/Tokyo')).toEqual({
+      date: '2026-03-10',
+      time: '14:30',
+    });
+    expect(zonedDateParts('2026-03-10T05:30:00Z', 'America/Los_Angeles')).toEqual({
+      date: '2026-03-09',
+      time: '22:30',
+    });
+  });
+
+  it('round-trips with combineDateTime', () => {
+    const iso = combineDateTime('2026-07-01', '23:45', 'Africa/Cairo');
+    expect(zonedDateParts(iso, 'Africa/Cairo')).toEqual({ date: '2026-07-01', time: '23:45' });
+  });
+
+  it('formats only the time in the given zone', () => {
+    expect(formatTimeInZone('2026-03-10T05:30:00Z', 'Asia/Tokyo', 'en-GB')).toBe('14:30');
   });
 });

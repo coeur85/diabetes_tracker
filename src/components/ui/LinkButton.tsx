@@ -1,0 +1,29 @@
+import { Link, type LinkProps } from 'react-router';
+import { toneBg, type Tone } from './tone';
+
+type LinkButtonProps = LinkProps & {
+  tone?: Tone;
+  variant?: 'primary' | 'secondary';
+  /** 'default' is the 56px primary size; 'compact' is a 48px header action. */
+  size?: 'default' | 'compact';
+};
+
+export function LinkButton({
+  tone = 'glucose',
+  variant = 'primary',
+  size = 'default',
+  className = '',
+  ...rest
+}: LinkButtonProps) {
+  const look =
+    variant === 'primary'
+      ? `${toneBg[tone]} text-paper border-transparent`
+      : 'bg-transparent text-ink border-ink-muted';
+  const height = size === 'default' ? 'h-14 w-full px-6' : 'h-12 px-5';
+  return (
+    <Link
+      className={`inline-flex ${height} items-center justify-center rounded-xl border-2 text-[17px] font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink ${look} ${className}`}
+      {...rest}
+    />
+  );
+}

@@ -45,3 +45,26 @@ export function formatInZone(iso: string, timeZone: string, locale?: string): st
 function utcIso(d: Date): string {
   return new Date(d.getTime()).toISOString();
 }
+
+/** Time only (e.g. "08:10") for an instant, in the given zone. */
+export function formatTimeInZone(iso: string, timeZone: string, locale?: string): string {
+  return new Intl.DateTimeFormat(locale, { timeZone, timeStyle: 'short' }).format(new Date(iso));
+}
+
+/** The wall-clock date (YYYY-MM-DD) and time (HH:mm) of an instant in `timeZone`. */
+export function zonedDateParts(iso: string, timeZone: string): { date: string; time: string } {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date(iso));
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  return {
+    date: `${get('year')}-${get('month')}-${get('day')}`,
+    time: `${get('hour')}:${get('minute')}`,
+  };
+}
