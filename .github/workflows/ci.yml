@@ -23,4 +23,16 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-  # TODO: add Supabase (supabase start, migrations, pgTAP) and Playwright smoke jobs in later phases.
+
+  db:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+      - name: Start local database
+        run: supabase db start
+      - name: Run pgTAP tests
+        run: supabase test db
+  # TODO: add the Playwright smoke job in a later phase.

@@ -20,16 +20,45 @@ react-hook-form + Zod, date-fns + @date-fns/tz, Supabase (Postgres + Auth), Clou
 
 ## Scripts
 
-| Script               | Purpose                            |
-| -------------------- | ---------------------------------- |
-| `npm run dev`        | Start the Vite dev server          |
-| `npm run build`      | Typecheck and build to `dist/`     |
-| `npm run preview`    | Serve the production build locally |
-| `npm run lint`       | ESLint                             |
-| `npm run typecheck`  | TypeScript project check           |
-| `npm test`           | Run Vitest once                    |
-| `npm run test:watch` | Vitest in watch mode               |
-| `npm run format`     | Prettier                           |
+| Script               | Purpose                                |
+| -------------------- | -------------------------------------- |
+| `npm run dev`        | Start the Vite dev server              |
+| `npm run build`      | Typecheck and build to `dist/`         |
+| `npm run preview`    | Serve the production build locally     |
+| `npm run lint`       | ESLint                                 |
+| `npm run typecheck`  | TypeScript project check               |
+| `npm test`           | Run Vitest once                        |
+| `npm run test:watch` | Vitest in watch mode                   |
+| `npm run format`     | Prettier                               |
+| `npm run db:start`   | Start the local Supabase stack         |
+| `npm run db:stop`    | Stop the local Supabase stack          |
+| `npm run db:reset`   | Re-apply migrations and seed           |
+| `npm run db:test`    | Run pgTAP tests (`supabase test db`)   |
+| `npm run db:types`   | Regenerate `src/lib/database.types.ts` |
+| `npm run db:push`    | Push migrations to the linked project  |
+
+## Database
+
+Schema, triggers and Row Level Security live in `supabase/migrations/`; pgTAP tests are in
+`supabase/tests/database/`. Local development needs Docker.
+
+- `npm run db:start` starts the local stack, `npm run db:test` runs the pgTAP tests.
+- `supabase/seed.sql` creates an e2e test user for local and CI use only. It is never run against a
+  remote project.
+- `src/lib/database.types.ts` was written by hand to match the schema. Regenerate it with
+  `npm run db:types` once a database is reachable.
+- Remote projects get migrations with `npm run db:push` (after `supabase link`).
+
+## Creating your user
+
+Sign-ups are disabled, so the single user is created by hand in the Supabase dashboard:
+
+1. Go to Authentication -> Sign In / Providers -> Email and turn off sign-ups ("Allow new users to
+   sign up"). Also keep anonymous sign-ins off.
+2. Go to Authentication -> Users -> Add user -> Create new user, enter your email and a strong
+   password (a long, unique passphrase from a password manager; at least 12 characters), and tick
+   **Auto Confirm User**.
+3. Log in to the app with that email and password. Your settings row is created on first login.
 
 ## Branch model
 
