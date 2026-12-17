@@ -58,6 +58,7 @@ export function MealForm({ initialValues, timeZone, timeHint, onSubmit }: MealFo
       </div>
       <TextArea
         label="What did you eat?"
+        hint="One item per line"
         error={errors.description?.message}
         note={
           length >= MEAL_DESCRIPTION_COUNTER_FROM

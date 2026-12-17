@@ -1,3 +1,4 @@
+import { MealCategoryIcon } from './MealCategoryIcon';
 import { MEAL_CATEGORIES, MEAL_CATEGORY_LABELS, type MealCategory } from './schema';
 
 interface CategoryPickerProps {
@@ -20,7 +21,7 @@ export function CategoryPicker({ value, onChange, disabled = false }: CategoryPi
             aria-checked={selected}
             disabled={disabled}
             onClick={() => onChange(category)}
-            className={`h-14 rounded-xl border-2 text-[17px] font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-60 ${
+            className={`flex h-14 items-center justify-center gap-2 rounded-xl border-2 text-[17px] font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-60 ${
               index === MEAL_CATEGORIES.length - 1 ? 'col-span-2' : ''
             } ${
               selected
@@ -28,6 +29,11 @@ export function CategoryPicker({ value, onChange, disabled = false }: CategoryPi
                 : 'border-ink-muted bg-transparent text-ink'
             }`}
           >
+            {/* Unselected: meal-coloured icon; selected: follows the paper-coloured text on the meal fill. */}
+            <MealCategoryIcon
+              category={category}
+              className={`size-6 shrink-0 ${selected ? '' : 'text-meal'}`}
+            />
             {MEAL_CATEGORY_LABELS[category]}
           </button>
         );

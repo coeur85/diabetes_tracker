@@ -20,9 +20,22 @@ export function DateTimeFields({
 }: DateTimeFieldsProps) {
   return (
     <div className="flex flex-col gap-2">
-      <div className="grid grid-cols-2 items-start gap-3">
-        <Field label="Date" type="date" error={dateError} {...dateProps} />
-        <Field label="Time" type="time" error={timeError} {...timeProps} />
+      {/* minmax(0, …) tracks and min-w-0 inputs: native date/time inputs have a wide intrinsic minimum that would overflow on phones. */}
+      <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-start gap-3">
+        <Field
+          label="Date"
+          type="date"
+          error={dateError}
+          className="block min-w-0 appearance-none px-3"
+          {...dateProps}
+        />
+        <Field
+          label="Time"
+          type="time"
+          error={timeError}
+          className="block min-w-0 appearance-none px-3"
+          {...timeProps}
+        />
       </div>
       {hint ? <p className="text-[15px] text-ink-muted">{hint}</p> : null}
     </div>

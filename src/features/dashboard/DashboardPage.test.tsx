@@ -71,7 +71,7 @@ describe('DashboardPage', () => {
     await screen.findByText('No readings yet');
   });
 
-  it('lists today newest first on the spine, with links and a count line', async () => {
+  it('lists today oldest first on the spine, with links and a count line', async () => {
     mocks.fetchGlucoseInRange.mockResolvedValue([
       { id: 'g1', occurred_at: ago(10), time_zone: zone, value: 142, unit: 'mg/dL' },
       { id: 'g2', occurred_at: ago(50), time_zone: zone, value: 98, unit: 'mg/dL' },
@@ -93,15 +93,64 @@ describe('DashboardPage', () => {
     expect(within(list).getAllByRole('listitem')).toHaveLength(4);
     const links = within(list).getAllByRole('link');
     expect(links.map((l) => l.getAttribute('href'))).toEqual([
-      '/glucose/g1?from=/',
-      '/meals/m1?from=/',
-      '/insulin/i1?from=/',
       '/glucose/g2?from=/',
+      '/insulin/i1?from=/',
+      '/meals/m1?from=/',
+      '/glucose/g1?from=/',
     ]);
-    expect(links[0]?.getAttribute('aria-label')).toMatch(/^142 mg\/dL at /);
-    expect(links[1]).toHaveTextContent('Breakfast · Oats');
-    expect(links[2]).toHaveTextContent('Insulin');
+    expect(links[0]?.getAttribute('aria-label')).toMatch(/^98 mg\/dL at /);
+    expect(links[1]).toHaveTextContent('Insulin');
+    expect(links[2]).toHaveTextContent('Breakfast');
+    expect(links[2]).toHaveTextContent('Oats');
+    expect(links[3]?.getAttribute('aria-label')).toMatch(/^142 mg\/dL at /);
     expect(screen.getByText('1 meal · 2 readings · 1 injection')).toBeInTheDocument();
+  });
+
+  it('shows each meal item on its own line and names the row with the items joined', async () => {
+    mocks.fetchMealsInRange.mockResolvedValue([
+      {
+        id: 'm1',
+        occurred_at: ago(20),
+        time_zone: zone,
+        category: 'breakfast',
+        description: 'Eggs\n  Apple \n\nToast',
+      },
+    ]);
+    renderRoutes(routes, '/');
+    const link = await screen.findByRole('link', { name: /^Breakfast: Eggs, Apple, Toast at / });
+    expect(link).toHaveAttribute('href', '/meals/m1?from=/');
+    for (const item of ['Eggs', 'Apple', 'Toast']) {
+      expect(within(link).getByText(item)).toBeInTheDocument();
+    }
+  });
+
+  it("draws today's glucose chart with a summary, and counts readings in the other unit", async () => {
+    mocks.fetchGlucoseInRange.mockResolvedValue([
+      { id: 'g1', occurred_at: ago(10), time_zone: zone, value: 142, unit: 'mg/dL' },
+      { id: 'g2', occurred_at: ago(50), time_zone: zone, value: 98, unit: 'mg/dL' },
+      { id: 'g3', occurred_at: ago(30), time_zone: zone, value: 7.1, unit: 'mmol/L' },
+    ]);
+    mocks.fetchLatestGlucose.mockResolvedValue({
+      id: 'g1',
+      occurred_at: ago(10),
+      time_zone: zone,
+      value: 142,
+      unit: 'mg/dL',
+    });
+    renderRoutes(routes, '/');
+    const chart = await screen.findByRole('img', {
+      name: /^Glucose today: 2 readings in mg\/dL, lowest 98, highest 142, latest 142 at /,
+    });
+    expect(chart.querySelectorAll('circle')).toHaveLength(2);
+    expect(await screen.findByText('1 reading in mmol/L not shown')).toBeInTheDocument();
+  });
+
+  it('shows a placeholder in the chart when there are no readings today', async () => {
+    renderRoutes(routes, '/');
+    expect(await screen.findByText('No readings today')).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: 'Glucose today: no readings in mg/dL' }),
+    ).toBeInTheDocument();
   });
 
   it('offers a retry when today fails to load', async () => {
