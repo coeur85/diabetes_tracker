@@ -79,6 +79,7 @@ describe('DashboardPage', () => {
     renderRoutes(routes, '/');
     expect(screen.getByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings');
+    expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Glucose' })).toHaveAttribute(
       'href',
       '/glucose/new?from=/',
