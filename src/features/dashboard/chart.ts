@@ -1,4 +1,5 @@
 import { combineDateTime, zonedDateParts } from '../../lib/datetime';
+import { FUTURE_TOLERANCE_MS } from '../../lib/limits';
 import type { GlucoseUnit } from '../glucose/schema';
 
 /** The few fields of a reading the chart needs. */
@@ -121,23 +122,90 @@ export interface DayTick {
   label: string;
 }
 
-/** Ticks at local 00:00, 06:00, 12:00, 18:00 and the next midnight, labelled in the device locale's hour format. */
-export function dayTicks(
+/** How far back the dashboard chart reaches. */
+export const CHART_HOURS = 36;
+const HOUR_MS = 3_600_000;
+
+/** The instants the chart shows: the last CHART_HOURS hours up to `now`. */
+export function chartWindow(now: Date): { start: string; end: string } {
+  return {
+    start: new Date(now.getTime() - CHART_HOURS * HOUR_MS).toISOString(),
+    end: now.toISOString(),
+  };
+}
+
+/**
+ * The range to fetch for the chart. It starts on the hour before the window starts and reaches
+ * an hour past it (plus the future-entry tolerance), so the query key changes once an hour
+ * instead of every minute; `inWindow` trims the rows to the exact window.
+ */
+export function chartFetchRange(now: Date): { start: string; end: string } {
+  const start = Math.floor((now.getTime() - CHART_HOURS * HOUR_MS) / HOUR_MS) * HOUR_MS;
+  return {
+    start: new Date(start).toISOString(),
+    end: new Date(start + (CHART_HOURS + 1) * HOUR_MS + FUTURE_TOLERANCE_MS).toISOString(),
+  };
+}
+
+/** Readings that fall in [start, end]. */
+export function inWindow<T extends { occurred_at: string }>(
+  readings: readonly T[],
+  range: { start: string; end: string },
+): T[] {
+  const start = new Date(range.start).getTime();
+  const end = new Date(range.end).getTime();
+  return readings.filter((r) => {
+    const t = new Date(r.occurred_at).getTime();
+    return t >= start && t <= end;
+  });
+}
+
+export interface WindowTick extends DayTick {
+  /** A local midnight: drawn as a day boundary and labelled with the weekday. */
+  midnight: boolean;
+}
+
+/** Keep labels off the left edge, where they would be clipped. */
+const LEFT_EDGE = 0.06;
+/** Keep labels clear of the "Now" label at the right edge. */
+const RIGHT_EDGE = 0.85;
+
+/**
+ * Ticks at each local midnight (labelled with the short weekday) and noon (labelled with the
+ * hour) inside the window, in `timeZone`. The right edge is left for the chart's "Now" label.
+ */
+export function windowTicks(
   range: { start: string; end: string },
   timeZone: string,
   locale?: string,
-): DayTick[] {
-  const date = zonedDateParts(range.start, timeZone).date;
-  const format = new Intl.DateTimeFormat(locale, { timeZone, hour: 'numeric' });
-  const instants = [
-    range.start,
-    ...[6, 12, 18].map((h) => combineDateTime(date, `${String(h).padStart(2, '0')}:00`, timeZone)),
-    range.end,
-  ];
-  return instants.map((iso) => ({
-    fraction: dayFraction(iso, range),
-    label: format.format(new Date(iso)),
-  }));
+): WindowTick[] {
+  const weekday = new Intl.DateTimeFormat(locale, { timeZone, weekday: 'short' });
+  const hour = new Intl.DateTimeFormat(locale, { timeZone, hour: 'numeric' });
+  const endDate = zonedDateParts(range.end, timeZone).date;
+  const ticks: WindowTick[] = [];
+  let date = zonedDateParts(range.start, timeZone).date;
+  for (let guard = 0; date <= endDate && guard < 10; guard++) {
+    for (const [time, midnight] of [
+      ['00:00', true],
+      ['12:00', false],
+    ] as const) {
+      const iso = combineDateTime(date, time, timeZone);
+      const fraction = dayFraction(iso, range);
+      if (fraction > LEFT_EDGE && fraction < RIGHT_EDGE) {
+        const label = (midnight ? weekday : hour).format(new Date(iso));
+        ticks.push({ fraction, label, midnight });
+      }
+    }
+    date = nextDate(date);
+  }
+  return ticks;
+}
+
+/** The calendar day after a YYYY-MM-DD date. */
+function nextDate(date: string): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
 }
 
 export interface ChartGeometry {
