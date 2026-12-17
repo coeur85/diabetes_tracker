@@ -14,7 +14,10 @@ export default function InsulinNewPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [timeZone] = useState(currentTimeZone);
-  const [now] = useState(() => zonedDateParts(new Date().toISOString(), timeZone));
+  const [initialValues] = useState(() => ({
+    units: '',
+    ...zonedDateParts(new Date().toISOString(), timeZone),
+  }));
   const from = safeReturnPath(params.get('from'), '/insulin');
 
   async function save(values: InsulinFormValues) {
@@ -26,7 +29,7 @@ export default function InsulinNewPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Add injection" backTo={from} />
-      <InsulinForm initialValues={now} timeZone={timeZone} onSubmit={save} />
+      <InsulinForm initialValues={initialValues} timeZone={timeZone} onSubmit={save} />
     </div>
   );
 }

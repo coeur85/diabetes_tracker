@@ -2,6 +2,7 @@ import { RecordListView } from '../../components/ui/RecordListView';
 import { RecordRow } from '../../components/ui/RecordRow';
 import { formatTimeInZone } from '../../lib/datetime';
 import { useInsulinList } from './hooks';
+import { formatUnits } from './schema';
 
 export default function InsulinListPage() {
   const query = useInsulinList();
@@ -23,7 +24,9 @@ export default function InsulinListPage() {
           tone="insulin"
           time={formatTimeInZone(r.occurred_at, r.time_zone)}
         >
-          <span className="text-[20px] font-bold">Injection</span>
+          <span className="tabular text-[20px] font-bold">
+            {r.units === null ? 'Injection' : formatUnits(r.units)}
+          </span>
         </RecordRow>
       )}
     />

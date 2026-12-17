@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button';
 import { OfflineHint } from '../../components/ui/OfflineHint';
 import { useOnlineStatus } from '../../lib/useOnlineStatus';
 import { DateTimeFields } from '../../components/ui/DateTimeFields';
+import { Field } from '../../components/ui/Field';
 import { toUserMessage } from '../../lib/errors';
 import { insulinSchema, type InsulinFormValues } from './schema';
 
@@ -37,6 +38,13 @@ export function InsulinForm({ initialValues, timeZone, timeHint, onSubmit }: Ins
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+      <Field
+        label="Units"
+        inputMode="numeric"
+        autoComplete="off"
+        error={errors.units?.message}
+        {...register('units')}
+      />
       <DateTimeFields
         dateProps={register('date')}
         timeProps={register('time')}

@@ -2,7 +2,7 @@
 -- SQLSTATEs: 23514 check_violation, 23502 not_null_violation,
 -- 22P02 invalid_text_representation (bad enum), 22003 numeric_value_out_of_range.
 begin;
-select plan(24);
+select plan(31);
 
 insert into auth.users (id, email) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'a@example.test');
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}', true);
@@ -30,6 +30,15 @@ select lives_ok($$insert into public.meals (occurred_at, time_zone, category, de
 select throws_ok($$insert into public.meals (occurred_at, time_zone, category, description) values (now() - interval '1 hour', 'UTC', 'lunch', repeat('x', 501))$$, '23514', null, '501-character description is rejected');
 select throws_ok($$insert into public.meals (occurred_at, time_zone, category, description) values (now() - interval '1 hour', 'UTC', 'brunch', 'x')$$, '22P02', null, 'unknown meal category is rejected');
 select throws_ok($$insert into public.meals (occurred_at, time_zone, description) values (now() - interval '1 hour', 'UTC', 'x')$$, '23502', null, 'meal category is required');
+
+-- Insulin units: whole numbers 1-100, nullable for injections logged before units existed (7)
+select lives_ok($$insert into public.insulin_injections (occurred_at, time_zone, units) values (now() - interval '1 hour', 'UTC', 1)$$, 'insulin 1 unit is accepted');
+select lives_ok($$insert into public.insulin_injections (occurred_at, time_zone, units) values (now() - interval '1 hour', 'UTC', 100)$$, 'insulin 100 units is accepted');
+select lives_ok($$insert into public.insulin_injections (occurred_at, time_zone) values (now() - interval '1 hour', 'UTC')$$, 'insulin without units is accepted (older injections)');
+select throws_ok($$insert into public.insulin_injections (occurred_at, time_zone, units) values (now() - interval '1 hour', 'UTC', 0)$$, '23514', null, 'insulin 0 units is rejected');
+select throws_ok($$insert into public.insulin_injections (occurred_at, time_zone, units) values (now() - interval '1 hour', 'UTC', 101)$$, '23514', null, 'insulin 101 units is rejected');
+select throws_ok($$insert into public.insulin_injections (occurred_at, time_zone, units) values (now() - interval '1 hour', 'UTC', -5)$$, '23514', null, 'negative insulin units are rejected');
+select throws_ok($$insert into public.insulin_injections (occurred_at, time_zone, units) values (now() - interval '1 hour', 'UTC', '2.5')$$, '22P02', null, 'fractional insulin units are rejected');
 
 -- time_zone must not be blank or too long (5) --------------------------------------
 select throws_ok($$insert into public.insulin_injections (occurred_at, time_zone) values (now() - interval '1 hour', '')$$, '23514', null, 'empty time_zone rejected (insulin)');

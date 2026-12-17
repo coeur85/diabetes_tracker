@@ -1,6 +1,7 @@
 /**
  * Single source of the validation limits. These mirror the database
- * (glucose_value_range, the meals description check and the occurred_at trigger).
+ * (glucose_value_range, insulin_injections_units_range, the meals description check and the
+ * occurred_at trigger).
  */
 export const MG_DL_MIN = 10;
 export const MG_DL_MAX = 1000;
@@ -21,3 +22,7 @@ export const EARLIEST_DATE = '2000-01-01';
 
 /** Records per page in the history lists. */
 export const PAGE_SIZE = 30;
+
+/** Whole insulin units per injection. Mirrors insulin_injections_units_range. */
+export const INSULIN_UNITS_MIN = 1;
+export const INSULIN_UNITS_MAX = 100;
