@@ -9,7 +9,7 @@ import { useNow } from '../../lib/useNow';
 import { glucoseValueText } from '../glucose/schema';
 import { formatUnits } from '../insulin/schema';
 import { activityCounts, useLatestGlucose, useLatestInjection, useTodayActivity } from './hooks';
-import { GlucoseDayChart } from './GlucoseDayChart';
+import { GlucoseChart } from './GlucoseChart';
 import { RefreshButton } from './RefreshButton';
 import { TodaySpine } from './TodaySpine';
 
@@ -114,7 +114,7 @@ export default function DashboardPage() {
         </Link>
       </header>
 
-      <GlucoseDayChart readings={today.glucose} isPending={today.isPending} now={now} />
+      <GlucoseChart now={now} />
 
       <section aria-label="Latest" className="flex flex-col gap-2">
         {latestReading}

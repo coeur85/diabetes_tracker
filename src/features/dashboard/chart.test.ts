@@ -2,7 +2,10 @@ import { localDayRange } from '../../lib/datetime';
 import {
   chooseUnit,
   dayFraction,
-  dayTicks,
+  chartFetchRange,
+  chartWindow,
+  inWindow,
+  windowTicks,
   plotPoints,
   splitByUnit,
   xAt,
@@ -132,28 +135,85 @@ describe('dayFraction', () => {
   });
 });
 
-describe('dayTicks', () => {
-  it('places 0, 6, 12, 18 and 24 h on an ordinary day', () => {
-    const range = { start: '2026-01-15T00:00:00.000Z', end: '2026-01-16T00:00:00.000Z' };
-    const ticks = dayTicks(range, 'UTC', 'en-GB');
-    expect(ticks.map((t) => t.fraction)).toEqual([0, 0.25, 0.5, 0.75, 1]);
-    expect(ticks.map((t) => t.label)).toEqual(['00', '06', '12', '18', '00']);
+describe('chartWindow', () => {
+  it('covers the last 36 hours up to now', () => {
+    expect(chartWindow(new Date('2026-01-16T12:00:00Z'))).toEqual({
+      start: '2026-01-15T00:00:00.000Z',
+      end: '2026-01-16T12:00:00.000Z',
+    });
+  });
+});
+
+describe('chartFetchRange', () => {
+  it('starts on the hour before the window and reaches past now', () => {
+    expect(chartFetchRange(new Date('2026-01-16T12:34:56Z'))).toEqual({
+      start: '2026-01-15T00:00:00.000Z',
+      // 37 hours on, plus the 10-minute future-entry tolerance.
+      end: '2026-01-16T13:10:00.000Z',
+    });
+  });
+
+  it('keeps the same range (and query key) within the hour', () => {
+    const early = chartFetchRange(new Date('2026-01-16T12:00:00Z'));
+    const late = chartFetchRange(new Date('2026-01-16T12:59:59Z'));
+    expect(late).toEqual(early);
+    expect(new Date(late.end).getTime()).toBeGreaterThan(Date.parse('2026-01-16T12:59:59Z'));
+  });
+});
+
+describe('inWindow', () => {
+  it('keeps readings inside the window, edges included', () => {
+    const range = { start: '2026-01-15T00:00:00.000Z', end: '2026-01-16T12:00:00.000Z' };
+    const rows = [
+      r('before', '2026-01-14T23:59:59Z', 100),
+      r('start', '2026-01-15T00:00:00Z', 100),
+      r('mid', '2026-01-15T18:00:00Z', 100),
+      r('end', '2026-01-16T12:00:00Z', 100),
+      r('after', '2026-01-16T12:00:01Z', 100),
+    ];
+    expect(inWindow(rows, range).map((x) => x.id)).toEqual(['start', 'mid', 'end']);
+  });
+});
+
+describe('windowTicks', () => {
+  const range = { start: '2026-01-15T00:00:00.000Z', end: '2026-01-16T12:00:00.000Z' };
+
+  it('marks local midnights with the weekday and noons with the hour, away from the edges', () => {
+    const ticks = windowTicks(range, 'UTC', 'en-GB');
+    // 00:00 on the 15th sits on the left edge and 12:00 on the 16th is where "Now" goes: both left out.
+    expect(ticks).toEqual([
+      { fraction: 12 / 36, label: '12', midnight: false },
+      { fraction: 24 / 36, label: 'Fri', midnight: true },
+    ]);
+  });
+
+  it('leaves room for the "Now" label at the right edge', () => {
+    const fractions = (start: string, end: string) =>
+      windowTicks({ start, end }, 'UTC', 'en-GB').map((t) => t.fraction);
+    // Noon on the 16th is 29/36 in (0.81): kept.
+    expect(fractions('2026-01-15T07:00:00.000Z', '2026-01-16T19:00:00.000Z')).toEqual([
+      5 / 36,
+      17 / 36,
+      29 / 36,
+    ]);
+    // Noon on the 16th is 32/36 in (0.89): too close to "Now", left out.
+    expect(fractions('2026-01-15T04:00:00.000Z', '2026-01-16T16:00:00.000Z')).toEqual([
+      8 / 36,
+      20 / 36,
+    ]);
   });
 
   it('follows the device locale hour format', () => {
-    const range = { start: '2026-01-15T00:00:00.000Z', end: '2026-01-16T00:00:00.000Z' };
-    const labels = dayTicks(range, 'UTC', 'en-US').map((t) => t.label.replace(/\s/g, ' '));
-    expect(labels).toEqual(['12 AM', '6 AM', '12 PM', '6 PM', '12 AM']);
+    const labels = windowTicks(range, 'UTC', 'en-US').map((t) => t.label.replace(/\s/g, ' '));
+    expect(labels).toEqual(['12 PM', 'Fri']);
   });
 
-  it('puts the wall-clock hours at their real positions on a DST day', () => {
-    const range = localDayRange(new Date('2026-03-29T12:00:00Z'), 'Europe/Berlin');
-    const fractions = dayTicks(range, 'Europe/Berlin', 'en-GB').map((t) => t.fraction);
-    // 06:00 local is after the skipped hour: 5 elapsed hours of 23.
-    expect(fractions[1]).toBeCloseTo(5 / 23, 10);
-    expect(fractions[2]).toBeCloseTo(11 / 23, 10);
-    expect(fractions[3]).toBeCloseTo(17 / 23, 10);
-    expect(fractions[4]).toBe(1);
+  it('uses the given zone for the wall-clock hours, across a DST change', () => {
+    const now = new Date('2026-03-29T12:00:00Z');
+    const ticks = windowTicks(chartWindow(now), 'Europe/Berlin', 'en-GB');
+    // Noon on the 28th is 11:00 UTC (CET); midnight into the 29th is 23:00 UTC on the 28th.
+    expect(ticks.map((t) => t.fraction)).toEqual([11 / 36, 23 / 36]);
+    expect(ticks.map((t) => t.label)).toEqual(['12', 'Sun']);
   });
 });
 
