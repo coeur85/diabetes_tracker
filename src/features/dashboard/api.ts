@@ -4,7 +4,7 @@ import type { InsulinInjection } from '../insulin/api';
 import type { Meal } from '../meals/api';
 
 const GLUCOSE_COLUMNS = 'id, occurred_at, time_zone, value, unit';
-const INSULIN_COLUMNS = 'id, occurred_at, time_zone';
+const INSULIN_COLUMNS = 'id, occurred_at, time_zone, units';
 const MEAL_COLUMNS = 'id, occurred_at, time_zone, category, description';
 
 /** A day holds far fewer entries than this; the cap only guards against runaway data. */

@@ -6,10 +6,10 @@ import type { InsulinInput } from './schema';
 
 export type InsulinInjection = Pick<
   Tables<'insulin_injections'>,
-  'id' | 'occurred_at' | 'time_zone'
+  'id' | 'occurred_at' | 'time_zone' | 'units'
 >;
 
-const COLUMNS = 'id, occurred_at, time_zone';
+const COLUMNS = 'id, occurred_at, time_zone, units';
 
 export async function listInsulin(cursor: Cursor | null): Promise<Page<InsulinInjection>> {
   let query = getSupabase()

@@ -51,6 +51,7 @@ export type Database = {
           id: string;
           occurred_at: string;
           time_zone: string;
+          units: number | null;
           updated_at: string;
           user_id: string;
         };
@@ -60,6 +61,7 @@ export type Database = {
           id?: string;
           occurred_at: string;
           time_zone: string;
+          units?: number | null;
           updated_at?: string;
           user_id?: string;
         };
@@ -68,6 +70,7 @@ export type Database = {
           id?: string;
           occurred_at?: string;
           time_zone?: string;
+          units?: number | null;
           updated_at?: string;
           user_id?: string;
         };

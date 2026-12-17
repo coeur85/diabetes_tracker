@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { toneBg } from '../../components/ui/tone';
 import { formatTimeInZone } from '../../lib/datetime';
 import { formatGlucose } from '../glucose/schema';
+import { formatUnits } from '../insulin/schema';
 import { MealSummary } from '../meals/MealSummary';
 import { MEAL_CATEGORY_LABELS, mealItemsText } from '../meals/schema';
 import type { ActivityItem } from './hooks';
@@ -16,7 +17,9 @@ function entryLabel(item: ActivityItem, time: string): string {
     case 'glucose':
       return `${formatGlucose(item.value, item.unit)} at ${time}`;
     case 'insulin':
-      return `Insulin at ${time}`;
+      return item.units === null
+        ? `Insulin at ${time}`
+        : `Insulin ${formatUnits(item.units)} at ${time}`;
     case 'meal':
       return `${MEAL_CATEGORY_LABELS[item.category]}: ${mealItemsText(item.description)} at ${time}`;
   }
@@ -62,7 +65,12 @@ export function TodaySpine({ items }: { items: readonly ActivityItem[] }) {
                     {formatGlucose(item.value, item.unit)}
                   </span>
                 ) : item.kind === 'insulin' ? (
-                  <span className="text-[17px] leading-8 font-bold">Insulin</span>
+                  <span className="text-[17px] leading-8 font-bold">
+                    Insulin
+                    {item.units === null ? null : (
+                      <span className="tabular"> · {formatUnits(item.units)}</span>
+                    )}
+                  </span>
                 ) : (
                   <MealSummary category={item.category} description={item.description} />
                 )}

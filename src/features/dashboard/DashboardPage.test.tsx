@@ -47,16 +47,32 @@ describe('DashboardPage', () => {
       value: 142,
       unit: 'mg/dL',
     });
-    mocks.fetchLatestInsulin.mockResolvedValue({ id: 'i1', occurred_at: ago(5), time_zone: zone });
+    mocks.fetchLatestInsulin.mockResolvedValue({
+      id: 'i1',
+      occurred_at: ago(5),
+      time_zone: zone,
+      units: 8,
+    });
     renderRoutes(routes, '/');
     const link = await screen.findByRole('link', { name: /142/ });
     expect(link).toHaveAttribute('href', '/glucose/g1?from=/');
     expect(link).toHaveTextContent('mg/dL');
     expect(link).toHaveTextContent('38 min ago');
-    expect(await screen.findByRole('link', { name: 'Insulin 5 min ago' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Insulin 8 units 5 min ago' })).toHaveAttribute(
       'href',
       '/insulin/i1?from=/',
     );
+  });
+
+  it('still shows an older injection logged without units', async () => {
+    mocks.fetchLatestInsulin.mockResolvedValue({
+      id: 'i1',
+      occurred_at: ago(5),
+      time_zone: zone,
+      units: null,
+    });
+    renderRoutes(routes, '/');
+    expect(await screen.findByRole('link', { name: 'Insulin 5 min ago' })).toBeInTheDocument();
   });
 
   it('has a settings link and three quick actions that return to the dashboard', async () => {
@@ -81,7 +97,7 @@ describe('DashboardPage', () => {
       { id: 'g2', occurred_at: ago(50), time_zone: zone, value: 98, unit: 'mg/dL' },
     ]);
     mocks.fetchInsulinInRange.mockResolvedValue([
-      { id: 'i1', occurred_at: ago(30), time_zone: zone },
+      { id: 'i1', occurred_at: ago(30), time_zone: zone, units: 1 },
     ]);
     mocks.fetchMealsInRange.mockResolvedValue([
       {
@@ -103,7 +119,8 @@ describe('DashboardPage', () => {
       '/glucose/g1?from=/',
     ]);
     expect(links[0]?.getAttribute('aria-label')).toMatch(/^98 mg\/dL at /);
-    expect(links[1]).toHaveTextContent('Insulin');
+    expect(links[1]).toHaveTextContent('Insulin · 1 unit');
+    expect(links[1]?.getAttribute('aria-label')).toMatch(/^Insulin 1 unit at /);
     expect(links[2]).toHaveTextContent('Breakfast');
     expect(links[2]).toHaveTextContent('Oats');
     expect(links[3]?.getAttribute('aria-label')).toMatch(/^142 mg\/dL at /);

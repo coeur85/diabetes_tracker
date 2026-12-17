@@ -71,7 +71,10 @@ export default function InsulinEditPage() {
       <>
         <InsulinForm
           key={record.id}
-          initialValues={zonedDateParts(record.occurred_at, timeZone)}
+          initialValues={{
+            units: record.units === null ? '' : String(record.units),
+            ...zonedDateParts(record.occurred_at, timeZone),
+          }}
           timeZone={timeZone}
           timeHint={
             timeZone === currentTimeZone()
