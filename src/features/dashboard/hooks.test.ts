@@ -7,7 +7,7 @@ const g = (id: string, at: string) => ({
   value: 100,
   unit: 'mg/dL' as const,
 });
-const i = (id: string, at: string) => ({ id, occurred_at: at, time_zone: 'UTC' });
+const i = (id: string, at: string) => ({ id, occurred_at: at, time_zone: 'UTC', units: 4 });
 const m = (id: string, at: string) => ({
   id,
   occurred_at: at,

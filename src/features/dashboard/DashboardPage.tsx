@@ -7,6 +7,7 @@ import { ListSkeleton } from '../../components/ui/ListSkeleton';
 import { formatRelative } from '../../lib/datetime';
 import { useNow } from '../../lib/useNow';
 import { glucoseValueText } from '../glucose/schema';
+import { formatUnits } from '../insulin/schema';
 import { activityCounts, useLatestGlucose, useLatestInjection, useTodayActivity } from './hooks';
 import { GlucoseDayChart } from './GlucoseDayChart';
 import { TodaySpine } from './TodaySpine';
@@ -85,7 +86,8 @@ export default function DashboardPage() {
         to={`/insulin/${injection.data.id}${FROM}`}
         className="inline-flex min-h-12 items-center rounded-xl"
       >
-        Insulin {formatRelative(injection.data.occurred_at, now, injection.data.time_zone)}
+        Insulin{injection.data.units === null ? '' : ` ${formatUnits(injection.data.units)}`}{' '}
+        {formatRelative(injection.data.occurred_at, now, injection.data.time_zone)}
       </Link>
     );
   } else if (injection.isError) {

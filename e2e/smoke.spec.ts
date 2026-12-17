@@ -64,7 +64,7 @@ test('log in, track glucose, insulin and a meal, then log out', async ({ page })
   const nav = page.getByRole('navigation', { name: 'Main' });
   const spineGlucose = (value: string) =>
     main.getByRole('link', { name: new RegExp(`^${value} mg/dL at `) }).first();
-  const spineInsulin = main.getByRole('link', { name: /^Insulin at / });
+  const spineInsulin = main.getByRole('link', { name: /^Insulin (\d+ units? )?at / });
   const spineMeal = main.getByRole('link', { name: new RegExp(`${MEAL}, ${MEAL_SECOND} at `) });
 
   // Add a glucose reading (the unit defaults to mg/dL).
@@ -103,6 +103,7 @@ test('log in, track glucose, insulin and a meal, then log out', async ({ page })
   ).toBeVisible();
   const injectionsBefore = await spineInsulin.count();
   await main.getByRole('link', { name: 'Insulin', exact: true }).click();
+  await page.getByLabel('Units').fill('7');
   await page.getByRole('button', { name: 'Save injection' }).click();
   await expect(spineInsulin).toHaveCount(injectionsBefore + 1);
 
