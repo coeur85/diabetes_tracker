@@ -97,7 +97,7 @@ export function yScale(values: readonly number[], unit: GlucoseUnit): YScale {
   for (const step of niceSteps(decimals)) {
     const pad = step * 0.25;
     const bottom = Math.max(0, round(Math.floor((lo - pad) / step) * step));
-    let intervals = Math.max(2, Math.ceil(round((hi + pad - bottom) / step)));
+    const intervals = Math.max(2, Math.ceil(round((hi + pad - bottom) / step)));
     if (intervals > 4) continue;
     if (intervals * step < MIN_SPAN[unit]) continue;
     const ticks = Array.from({ length: intervals + 1 }, (_, i) => round(bottom + i * step));
