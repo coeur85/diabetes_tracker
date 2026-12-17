@@ -10,6 +10,10 @@ const mocks = vi.hoisted(() => ({
   fetchMealsInRange: vi.fn(),
 }));
 vi.mock('./api', () => mocks);
+// The chart waits for settings; keep the test off the network.
+vi.mock('../settings/useSettings', () => ({
+  useSettings: () => ({ isPending: false, data: { glucose_unit: 'mg/dL' } }),
+}));
 
 const routes = [{ path: '/', element: <DashboardPage /> }];
 
