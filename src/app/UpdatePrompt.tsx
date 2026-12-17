@@ -1,14 +1,11 @@
-import { useRegisterSW } from 'virtual:pwa-register/react';
+import { useAppUpdate } from '../pwa/appUpdateContext';
 
 /**
  * Offers a reload when a new app version is waiting. Never reloads on its own,
  * so a half-filled form is not lost. Nothing is shown for "offline ready".
  */
 export function UpdatePrompt() {
-  const {
-    needRefresh: [needRefresh, setNeedRefresh],
-    updateServiceWorker,
-  } = useRegisterSW();
+  const { needRefresh, dismiss, applyUpdate } = useAppUpdate();
 
   return (
     <div
@@ -21,14 +18,14 @@ export function UpdatePrompt() {
           <div className="flex shrink-0 gap-2">
             <button
               type="button"
-              onClick={() => setNeedRefresh(false)}
+              onClick={dismiss}
               className="min-h-11 rounded-lg px-3 text-[17px] font-medium"
             >
               Later
             </button>
             <button
               type="button"
-              onClick={() => void updateServiceWorker(true)}
+              onClick={applyUpdate}
               className="min-h-11 rounded-lg bg-paper px-4 text-[17px] font-bold text-ink"
             >
               Reload
