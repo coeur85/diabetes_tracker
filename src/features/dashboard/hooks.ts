@@ -17,7 +17,7 @@ export type ActivityItem =
   | ({ kind: 'insulin' } & InsulinInjection)
   | ({ kind: 'meal' } & Meal);
 
-/** Merges today's rows of each type into one list, newest first (ties broken by id for a stable order). */
+/** Merges today's rows of each type into one list, oldest first, so the day reads top to bottom (ties broken by id for a stable order). */
 export function mergeActivity(
   glucose: readonly GlucoseReading[],
   insulin: readonly InsulinInjection[],
@@ -29,9 +29,9 @@ export function mergeActivity(
     ...meals.map((row) => ({ kind: 'meal' as const, ...row })),
   ];
   return items.sort((a, b) => {
-    const diff = new Date(b.occurred_at).getTime() - new Date(a.occurred_at).getTime();
+    const diff = new Date(a.occurred_at).getTime() - new Date(b.occurred_at).getTime();
     if (diff !== 0) return diff;
-    return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   });
 }
 
@@ -85,5 +85,6 @@ export function useTodayActivity(now: Date) {
   const refetch = () =>
     Promise.all([glucose, insulin, meals].filter((q) => q.isError).map((q) => q.refetch()));
 
-  return { items, isPending, isError, refetch };
+  // Raw glucose rows for the day chart; no extra request.
+  return { items, glucose: glucose.data, isPending, isError, refetch };
 }

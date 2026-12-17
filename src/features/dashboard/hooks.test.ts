@@ -17,24 +17,24 @@ const m = (id: string, at: string) => ({
 });
 
 describe('mergeActivity', () => {
-  it('merges the three types newest first and tags each with its kind', () => {
+  it('merges the three types oldest first and tags each with its kind', () => {
     const merged = mergeActivity(
       [g('g1', '2026-01-15T08:10:00Z'), g('g2', '2026-01-15T06:00:00Z')],
       [i('i1', '2026-01-15T07:40:00Z')],
       [m('m1', '2026-01-15T07:55:00Z')],
     );
     expect(merged.map((x) => [x.kind, x.id])).toEqual([
-      ['glucose', 'g1'],
-      ['meal', 'm1'],
-      ['insulin', 'i1'],
       ['glucose', 'g2'],
+      ['insulin', 'i1'],
+      ['meal', 'm1'],
+      ['glucose', 'g1'],
     ]);
   });
 
-  it('orders equal times by id, descending, so the order is stable', () => {
+  it('orders equal times by id, ascending, so the order is stable', () => {
     const at = '2026-01-15T08:00:00Z';
     const merged = mergeActivity([g('a', at)], [i('b', at)], [m('c', at)]);
-    expect(merged.map((x) => x.id)).toEqual(['c', 'b', 'a']);
+    expect(merged.map((x) => x.id)).toEqual(['a', 'b', 'c']);
   });
 
   it('handles empty inputs and does not mutate them', () => {

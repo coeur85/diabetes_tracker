@@ -2,7 +2,8 @@ import { Link } from 'react-router';
 import { toneBg } from '../../components/ui/tone';
 import { formatTimeInZone } from '../../lib/datetime';
 import { formatGlucose } from '../glucose/schema';
-import { MEAL_CATEGORY_LABELS } from '../meals/schema';
+import { MealSummary } from '../meals/MealSummary';
+import { MEAL_CATEGORY_LABELS, mealItemsText } from '../meals/schema';
 import type { ActivityItem } from './hooks';
 
 function entryPath(item: ActivityItem): string {
@@ -17,12 +18,12 @@ function entryLabel(item: ActivityItem, time: string): string {
     case 'insulin':
       return `Insulin at ${time}`;
     case 'meal':
-      return `${MEAL_CATEGORY_LABELS[item.category]}: ${item.description} at ${time}`;
+      return `${MEAL_CATEGORY_LABELS[item.category]}: ${mealItemsText(item.description)} at ${time}`;
   }
 }
 
 /**
- * Today's entries as one continuous vertical line with a type-coloured node per entry.
+ * Today's entries, earliest first, as one continuous vertical line with a type-coloured node per entry.
  * The line is drawn in each row's node column, so rows butt together without gaps;
  * the first and last rows start and stop at their node so no line dangles.
  */
@@ -63,11 +64,7 @@ export function TodaySpine({ items }: { items: readonly ActivityItem[] }) {
                 ) : item.kind === 'insulin' ? (
                   <span className="text-[17px] leading-8 font-bold">Insulin</span>
                 ) : (
-                  <span className="line-clamp-2 py-1 text-[17px] leading-6">
-                    <span className="font-bold">{MEAL_CATEGORY_LABELS[item.category]}</span>
-                    {' · '}
-                    {item.description}
-                  </span>
+                  <MealSummary category={item.category} description={item.description} />
                 )}
               </span>
             </Link>

@@ -8,6 +8,7 @@ import { formatRelative } from '../../lib/datetime';
 import { useNow } from '../../lib/useNow';
 import { glucoseValueText } from '../glucose/schema';
 import { activityCounts, useLatestGlucose, useLatestInjection, useTodayActivity } from './hooks';
+import { GlucoseDayChart } from './GlucoseDayChart';
 import { TodaySpine } from './TodaySpine';
 
 const FROM = '?from=/';
@@ -108,6 +109,8 @@ export default function DashboardPage() {
           <SettingsIcon />
         </Link>
       </header>
+
+      <GlucoseDayChart readings={today.glucose} isPending={today.isPending} now={now} />
 
       <section aria-label="Latest" className="flex flex-col gap-2">
         {latestReading}

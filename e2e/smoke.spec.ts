@@ -8,6 +8,7 @@ const PASSWORD = 'E2e-Local-Only-Passw0rd!';
 const GLUCOSE = '123';
 const GLUCOSE_EDITED = '131';
 const MEAL = 'E2E smoke test oatmeal';
+const MEAL_SECOND = 'E2E smoke test banana';
 
 async function logIn(page: Page) {
   await page.goto('/login');
@@ -64,7 +65,7 @@ test('log in, track glucose, insulin and a meal, then log out', async ({ page })
   const spineGlucose = (value: string) =>
     main.getByRole('link', { name: new RegExp(`^${value} mg/dL at `) }).first();
   const spineInsulin = main.getByRole('link', { name: /^Insulin at / });
-  const spineMeal = main.getByRole('link', { name: new RegExp(`${MEAL} at `) });
+  const spineMeal = main.getByRole('link', { name: new RegExp(`${MEAL}, ${MEAL_SECOND} at `) });
 
   // Add a glucose reading (the unit defaults to mg/dL).
   await main.getByRole('link', { name: 'Glucose', exact: true }).click();
@@ -94,6 +95,12 @@ test('log in, track glucose, insulin and a meal, then log out', async ({ page })
 
   // Add an insulin injection and a meal; both appear on the Today spine.
   await nav.getByRole('link', { name: 'Today' }).click();
+  // count() doesn't wait, so first let today's log finish loading (entries or the empty state).
+  await expect(
+    main
+      .getByText(/^\d+ (meals?|readings?|injections?)( ·|$)/)
+      .or(main.getByText('Nothing logged today.')),
+  ).toBeVisible();
   const injectionsBefore = await spineInsulin.count();
   await main.getByRole('link', { name: 'Insulin', exact: true }).click();
   await page.getByRole('button', { name: 'Save injection' }).click();
@@ -101,9 +108,12 @@ test('log in, track glucose, insulin and a meal, then log out', async ({ page })
 
   await main.getByRole('link', { name: 'Meal', exact: true }).click();
   await page.getByRole('radio', { name: 'Breakfast' }).click();
-  await page.getByLabel('What did you eat?').fill(MEAL);
+  await page.getByLabel('What did you eat?').fill(`${MEAL}\n${MEAL_SECOND}`);
   await page.getByRole('button', { name: 'Save meal' }).click();
   await expect(spineMeal).toBeVisible();
+  // One item per line on the spine.
+  await expect(spineMeal.getByText(MEAL, { exact: true })).toBeVisible();
+  await expect(spineMeal.getByText(MEAL_SECOND, { exact: true })).toBeVisible();
   await expect(spineGlucose(GLUCOSE_EDITED)).toBeVisible();
 
   // Clean up: delete the meal, the injection and the reading.

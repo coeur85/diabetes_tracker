@@ -58,6 +58,13 @@
   }
 }
 
+/* WebKit centres the value of date and time inputs and gives it a minimum height; left-align it like other fields. */
+input[type='date']::-webkit-date-and-time-value,
+input[type='time']::-webkit-date-and-time-value {
+  min-height: 1.5em;
+  text-align: left;
+}
+
 @utility tabular {
   font-variant-numeric: tabular-nums;
 }

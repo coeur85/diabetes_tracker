@@ -31,6 +31,11 @@ export default defineConfig({
   ],
   test: {
     include: ['src/**/*.test.{ts,tsx}'],
+    // Same dummy values as CI, so an unmocked request never reaches a real Supabase from .env.local.
+    env: {
+      VITE_SUPABASE_URL: 'https://example.supabase.co',
+      VITE_SUPABASE_PUBLISHABLE_KEY: 'dummy-publishable-key',
+    },
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test-setup.ts'],

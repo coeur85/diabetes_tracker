@@ -2,6 +2,7 @@ import {
   DESCRIPTION_REQUIRED_MESSAGE,
   DESCRIPTION_TOO_LONG_MESSAGE,
   guessMealCategory,
+  mealItems,
   mealSchema,
   toMealInput,
 } from './schema';
@@ -59,5 +60,28 @@ describe('guessMealCategory', () => {
     ['23:59', 'snack'],
   ])('%s is %s', (time, expected) => {
     expect(guessMealCategory(time)).toBe(expected);
+  });
+});
+
+describe('mealItems', () => {
+  it('splits on newlines, trims each item and drops blank lines', () => {
+    expect(mealItems('Eggs\n  Apple \r\n\n\nToast\n')).toEqual(['Eggs', 'Apple', 'Toast']);
+  });
+
+  it('returns one item for a single line and none for blank text', () => {
+    expect(mealItems('Pasta with sauce')).toEqual(['Pasta with sauce']);
+    expect(mealItems(' \n ')).toEqual([]);
+  });
+});
+
+describe('toMealInput line breaks', () => {
+  it('keeps newlines inside the description and trims only the ends', () => {
+    const values = {
+      category: 'breakfast' as const,
+      description: '\n Eggs\nApple\n\nToast \n',
+      date: '2026-05-31',
+      time: '08:00',
+    };
+    expect(toMealInput(values, 'UTC').description).toBe('Eggs\nApple\n\nToast');
   });
 });

@@ -57,3 +57,40 @@ export const SettingsIcon = ({ className }: IconProps) => (
     <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
   </Icon>
 );
+
+/** A coffee cup with steam, for breakfast. */
+export const BreakfastIcon = ({ className }: IconProps) => (
+  <Icon className={className}>
+    <path d="M4 10h12v4a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5v-4zM16 11h1.5a2.5 2.5 0 0 1 0 5H16M7 3v3M11 3v3" />
+  </Icon>
+);
+
+/** A midday sun, for lunch. */
+export const LunchIcon = ({ className }: IconProps) => (
+  <Icon className={className}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+  </Icon>
+);
+
+/** A plate, for dinner. */
+export const DinnerIcon = ({ className }: IconProps) => (
+  <Icon className={className}>
+    <circle cx="12" cy="12" r="9" />
+    <circle cx="12" cy="12" r="5" />
+  </Icon>
+);
+
+/** An apple, for a snack. */
+export const SnackIcon = ({ className }: IconProps) => (
+  <Icon className={className}>
+    <path d="M12 8c-2-1.5-6-1-6 3.5 0 4 2.5 9.5 6 9.5s6-5.5 6-9.5C18 7 14 6.5 12 8zM12 8c0-2 1-3.5 3-4.5" />
+  </Icon>
+);
+
+/** A crescent moon with a star, for the late meal. */
+export const FourthMealIcon = ({ className }: IconProps) => (
+  <Icon className={className}>
+    <path d="M19 14.5A8 8 0 1 1 9.5 5a6.5 6.5 0 0 0 9.5 9.5zM18 3v4M16 5h4" />
+  </Icon>
+);

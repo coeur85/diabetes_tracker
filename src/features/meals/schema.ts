@@ -14,6 +14,19 @@ export const MEAL_CATEGORY_LABELS: Record<MealCategory, string> = {
   fourth_meal: 'Fourth meal',
 };
 
+/** The food items of a description: one per line, trimmed, blank lines dropped. */
+export function mealItems(description: string): string[] {
+  return description
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+}
+
+/** Accessible text for a meal: the items joined with commas, e.g. "Eggs, Apple, Toast". */
+export function mealItemsText(description: string): string {
+  return mealItems(description).join(', ');
+}
+
 export const DESCRIPTION_REQUIRED_MESSAGE = 'Describe the meal';
 export const DESCRIPTION_TOO_LONG_MESSAGE = `Keep the description to ${MEAL_DESCRIPTION_MAX} characters or fewer`;
 
