@@ -12,11 +12,19 @@ react-hook-form + Zod, date-fns + @date-fns/tz, Supabase (Postgres + Auth), Clou
 
 ## Local setup
 
-1. Install Node 22 or newer.
+Local development runs against the **local** Supabase stack (this is the staging environment).
+There is no hosted staging.
+
+1. Install Node 22 or newer and Docker.
 2. `npm ci`
-3. Copy `.env.example` to `.env.local` and fill in `VITE_SUPABASE_URL` and
-   `VITE_SUPABASE_PUBLISHABLE_KEY` (public by design; never use the service-role key).
-4. `npm run dev`
+3. `npx supabase start` (applies migrations and `supabase/seed.sql`).
+4. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL=http://127.0.0.1:54321` and
+   `VITE_SUPABASE_PUBLISHABLE_KEY` to the `PUBLISHABLE_KEY` from `npx supabase status -o env`
+   (public by design; never use the service-role key).
+5. `npm run dev`
+
+The seeded local user `e2e@example.test` can log in locally; see `supabase/seed.sql` for the
+password. Do not point local development at production.
 
 ## Scripts
 
@@ -48,7 +56,8 @@ Schema, triggers and Row Level Security live in `supabase/migrations/`; pgTAP te
   remote project.
 - `src/lib/database.types.ts` was written by hand to match the schema. Regenerate it with
   `npm run db:types` once a database is reachable.
-- Remote projects get migrations with `npm run db:push` (after `supabase link`).
+- Production gets migrations from the deploy workflow; `npm run db:push` is only for manual use
+  after `supabase link`.
 
 ### End-to-end tests
 
@@ -64,7 +73,7 @@ npm run test:e2e
 
 - `playwright.config.ts` builds and previews the app on port 4173 with `VITE_SUPABASE_URL` and
   `VITE_SUPABASE_PUBLISHABLE_KEY` taken from the local stack (`supabase status`). It refuses to run
-  unless the URL is `http://127.0.0.1` or `http://localhost`, so `.env.local` (staging) is never used.
+  unless the URL is `http://127.0.0.1` or `http://localhost`, so `.env.local` is never used.
 - The test deletes every record it creates, so it can be rerun without resetting the database.
 
 ## Creating your user
@@ -94,15 +103,53 @@ itself, so a half-filled form is not lost. Regenerate icons from `public/icon.sv
 
 ## Branch model
 
-- Feature branch -> PR -> `main`: deploys to **staging**.
-- PR `main` -> `production`: deploys to **production**.
+- `main` is the integration branch. Pushes and PRs run CI only (lint, typecheck, unit tests, build,
+  pgTAP, Playwright e2e); nothing is deployed.
+- `production` deploys to production (Supabase migrations, then the Cloudflare Worker).
+- Local Supabase (`npx supabase start`) is the staging environment; CI uses the same stack.
+- Flow: feature branch -> PR to `main` -> PR `main` -> `production`.
 
-Deployment workflows arrive in a later phase.
+## Deployment (production)
+
+The existing Supabase project (`yyathgbjzwpibprfcivo`) is production. `.github/workflows/deploy.yml`
+runs on every push to `production`: it reuses the CI workflow, then applies `supabase/migrations`
+(never the seed) and deploys the Worker with `wrangler deploy`. Migrations run before the Worker
+deploys, so each migration must be backward-compatible with the app version currently deployed.
+
+One-time setup:
+
+1. **Supabase auth.** In the dashboard go to Authentication -> Sign In / Providers and turn OFF
+   "Allow new users to sign up"; keep the Email provider on. Create the single user as described in
+   [Creating your user](#creating-your-user).
+2. **Supabase credentials.** Create an access token (Account -> Access tokens) and have the
+   database password ready (Project Settings -> Database; reset it there if lost).
+3. **Cloudflare.** Note your account ID and create an API token from the "Edit Cloudflare Workers"
+   template (or a minimal one with Account -> Workers Scripts: Edit).
+4. **GitHub environment.** Settings -> Environments -> `production`:
+   - Secrets: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `CLOUDFLARE_API_TOKEN`,
+     `CLOUDFLARE_ACCOUNT_ID`.
+   - Variables: `SUPABASE_PROJECT_REF`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`
+     (the last two are public by design).
+   - Optionally restrict the environment to the `production` branch and add required reviewers.
+5. **Branch protection** for `main` and `production`: require a PR and the CI checks `check`, `db`
+   and `e2e`; disallow force pushes.
+6. **First release.** Create the `production` branch from `main` and push it. The Worker URL is
+   printed by wrangler (`diabetes-tracker.<subdomain>.workers.dev`).
+7. **Verify.** `curl -sI <url>` should show the CSP and HSTS headers. Then install the app on your
+   phone (see Installing the app).
+
+The CSP `connect-src` in `public/_headers` is pinned to the production Supabase project. If the
+project changes, update it.
+
+Password reset: Supabase dashboard -> Authentication -> Users.
+
+Rollback: revert the change on the `production` branch to redeploy the previous app. Migrations are
+forward-only; to undo one, write a new migration.
 
 ## Data safety caveats
 
 - **Free-tier pausing.** Supabase pauses free projects after 7 days of inactivity. Daily use keeps
-  production active; staging will pause, so restore it from the dashboard before deploying.
+  production active; if it ever pauses, restore it from the dashboard.
 - **No downloadable backups.** The free tier offers no backups you can download. There is no export
   feature yet, so treat the data as non-redundant.
 - **Password reset.** There is no in-app flow. Reset the password from the Supabase dashboard

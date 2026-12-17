@@ -1,9 +1,8 @@
 # Security headers (plan section 4).
-# _headers cannot vary per environment, so connect-src uses the wildcard
-# https://*.supabase.co instead of one project ref; it covers both the staging
-# and production Supabase projects. Tighten per environment later if desired.
+# There is a single hosted environment, so connect-src is pinned to the production
+# Supabase project. If the Supabase project changes, update this line.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://yyathgbjzwpibprfcivo.supabase.co; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer

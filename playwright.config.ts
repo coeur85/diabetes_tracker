@@ -50,7 +50,7 @@ export default defineConfig({
     url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: false,
     timeout: 180_000,
-    // Process env takes precedence over .env.local in Vite, so these always win over staging.
+    // Process env takes precedence over .env.local in Vite, so these always win over `.env.local`.
     env: {
       VITE_SUPABASE_URL: supabaseUrl,
       VITE_SUPABASE_PUBLISHABLE_KEY: supabasePublishableKey,
