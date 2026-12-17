@@ -10,6 +10,7 @@ import { glucoseValueText } from '../glucose/schema';
 import { formatUnits } from '../insulin/schema';
 import { activityCounts, useLatestGlucose, useLatestInjection, useTodayActivity } from './hooks';
 import { GlucoseDayChart } from './GlucoseDayChart';
+import { RefreshButton } from './RefreshButton';
 import { TodaySpine } from './TodaySpine';
 
 const FROM = '?from=/';
@@ -103,6 +104,7 @@ export default function DashboardPage() {
           <h1 className="text-[28px] font-bold">Today</h1>
           <p className="text-[17px] text-ink-muted">{dateLabel}</p>
         </div>
+        <RefreshButton />
         <Link
           to="/settings"
           aria-label="Settings"

@@ -58,6 +58,13 @@ export const SettingsIcon = ({ className }: IconProps) => (
   </Icon>
 );
 
+/** A circular arrow, for refreshing the app. */
+export const RefreshIcon = ({ className }: IconProps) => (
+  <Icon className={className}>
+    <path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6" />
+  </Icon>
+);
+
 /** A coffee cup with steam, for breakfast. */
 export const BreakfastIcon = ({ className }: IconProps) => (
   <Icon className={className}>

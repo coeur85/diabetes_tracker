@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider } from '../components/ui/Toast';
+import { AppUpdateProvider } from '../pwa/AppUpdateProvider';
 
 export function Providers({ children }: { children: ReactNode }) {
   // networkMode 'always': offline requests fail fast and show the error state,
@@ -16,7 +17,9 @@ export function Providers({ children }: { children: ReactNode }) {
   );
   return (
     <QueryClientProvider client={queryClient}>
-      <ToastProvider>{children}</ToastProvider>
+      <ToastProvider>
+        <AppUpdateProvider>{children}</AppUpdateProvider>
+      </ToastProvider>
     </QueryClientProvider>
   );
 }
