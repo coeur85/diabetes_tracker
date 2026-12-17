@@ -1,6 +1,6 @@
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { currentTimeZone, localDayRange, zonedDateParts } from '../../lib/datetime';
-import { latestKey, todayKey } from '../../lib/queryKeys';
+import { chartKey, latestKey, todayKey } from '../../lib/queryKeys';
 import type { GlucoseReading } from '../glucose/api';
 import type { InsulinInjection } from '../insulin/api';
 import type { Meal } from '../meals/api';
@@ -11,6 +11,7 @@ import {
   fetchLatestInsulin,
   fetchMealsInRange,
 } from './api';
+import { chartFetchRange } from './chart';
 
 export type ActivityItem =
   | ({ kind: 'glucose' } & GlucoseReading)
@@ -53,6 +54,17 @@ export function useLatestGlucose() {
   return useQuery({ queryKey: [...latestKey, 'glucose'], queryFn: fetchLatestGlucose });
 }
 
+/** Glucose for the chart's last-36-hours window. The fetch range moves once an hour; see chartFetchRange. */
+export function useChartGlucose(now: Date) {
+  const range = chartFetchRange(now);
+  return useQuery({
+    queryKey: [...chartKey, 'glucose', range.start],
+    queryFn: () => fetchGlucoseInRange(range),
+    // Keep showing the previous hour's rows while the next hour's load, instead of a skeleton.
+    placeholderData: keepPreviousData,
+  });
+}
+
 export function useLatestInjection() {
   return useQuery({ queryKey: [...latestKey, 'insulin'], queryFn: fetchLatestInsulin });
 }
@@ -85,6 +97,5 @@ export function useTodayActivity(now: Date) {
   const refetch = () =>
     Promise.all([glucose, insulin, meals].filter((q) => q.isError).map((q) => q.refetch()));
 
-  // Raw glucose rows for the day chart; no extra request.
-  return { items, glucose: glucose.data, isPending, isError, refetch };
+  return { items, isPending, isError, refetch };
 }

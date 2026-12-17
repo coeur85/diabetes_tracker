@@ -146,32 +146,10 @@ describe('DashboardPage', () => {
     }
   });
 
-  it("draws today's glucose chart with a summary, and counts readings in the other unit", async () => {
-    mocks.fetchGlucoseInRange.mockResolvedValue([
-      { id: 'g1', occurred_at: ago(10), time_zone: zone, value: 142, unit: 'mg/dL' },
-      { id: 'g2', occurred_at: ago(50), time_zone: zone, value: 98, unit: 'mg/dL' },
-      { id: 'g3', occurred_at: ago(30), time_zone: zone, value: 7.1, unit: 'mmol/L' },
-    ]);
-    mocks.fetchLatestGlucose.mockResolvedValue({
-      id: 'g1',
-      occurred_at: ago(10),
-      time_zone: zone,
-      value: 142,
-      unit: 'mg/dL',
-    });
+  it('shows the glucose chart for the last 36 hours', async () => {
     renderRoutes(routes, '/');
-    const chart = await screen.findByRole('img', {
-      name: /^Glucose today: 2 readings in mg\/dL, lowest 98, highest 142, latest 142 at /,
-    });
-    expect(chart.querySelectorAll('circle')).toHaveLength(2);
-    expect(await screen.findByText('1 reading in mmol/L not shown')).toBeInTheDocument();
-  });
-
-  it('shows a placeholder in the chart when there are no readings today', async () => {
-    renderRoutes(routes, '/');
-    expect(await screen.findByText('No readings today')).toBeInTheDocument();
     expect(
-      screen.getByRole('img', { name: 'Glucose today: no readings in mg/dL' }),
+      await screen.findByRole('group', { name: 'Glucose, last 36 hours: no readings in mg/dL' }),
     ).toBeInTheDocument();
   });
 

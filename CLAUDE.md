@@ -60,9 +60,9 @@ npm run test:e2e            # Playwright smoke; needs local Supabase running
     lists), `hooks.ts` (Query hooks; mutations call `invalidateDashboard` from
     `src/lib/queryKeys.ts`), `*Form`, `*NewPage`, `*EditPage`, `*ListPage`.
   - History lists use keyset pagination on `(occurred_at desc, id desc)` via `src/lib/keyset.ts`.
-- `src/features/dashboard/`: latest reading/injection, today's glucose chart (`chart.ts` holds the
-  pure scale/geometry helpers; `GlucoseDayChart.tsx` renders SVG), and the "Today spine"
-  (chronological, earliest first).
+- `src/features/dashboard/`: latest reading/injection, a glucose chart of the last 36 hours
+  (`chart.ts` holds the pure window/scale/geometry helpers; `GlucoseChart.tsx` renders SVG with
+  tappable points), and the "Today spine" (chronological, earliest first).
 - `src/components/ui/`: shared form controls, lists, dialogs, toast, icons. Record-type colours
   come from Tailwind tokens in `src/index.css` (glucose / insulin / meal).
 - `src/lib/`: `supabase.ts` (lazy client), `limits.ts` (**single source of validation limits,
