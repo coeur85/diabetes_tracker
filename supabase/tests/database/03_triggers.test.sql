@@ -37,15 +37,15 @@ update public.meals              set description = 'Pasta', created_at = '2001-0
 select is((select created_at from public.user_settings),      '2020-01-01 00:00+00'::timestamptz, 'user_settings.created_at is immutable');
 select is((select user_id    from public.user_settings),      'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid, 'user_settings.user_id is immutable');
 select is((select updated_at from public.user_settings),      now(), 'user_settings.updated_at is set by the trigger');
-select is((select created_at from public.insulin_injections), '2020-01-01 00:00+00'::timestamptz, 'insulin_injections.created_at is immutable');
-select is((select user_id    from public.insulin_injections), 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid, 'insulin_injections.user_id is immutable');
-select is((select updated_at from public.insulin_injections), now(), 'insulin_injections.updated_at is set by the trigger');
-select is((select created_at from public.glucose_readings),   '2020-01-01 00:00+00'::timestamptz, 'glucose_readings.created_at is immutable');
-select is((select user_id    from public.glucose_readings),   'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid, 'glucose_readings.user_id is immutable');
-select is((select updated_at from public.glucose_readings),   now(), 'glucose_readings.updated_at is set by the trigger');
-select is((select created_at from public.meals),              '2020-01-01 00:00+00'::timestamptz, 'meals.created_at is immutable');
-select is((select user_id    from public.meals),              'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid, 'meals.user_id is immutable');
-select is((select updated_at from public.meals),              now(), 'meals.updated_at is set by the trigger');
+select is((select created_at from public.insulin_injections where id = '11111111-1111-1111-1111-111111111111'), '2020-01-01 00:00+00'::timestamptz, 'insulin_injections.created_at is immutable');
+select is((select user_id    from public.insulin_injections where id = '11111111-1111-1111-1111-111111111111'), 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid, 'insulin_injections.user_id is immutable');
+select is((select updated_at from public.insulin_injections where id = '11111111-1111-1111-1111-111111111111'), now(), 'insulin_injections.updated_at is set by the trigger');
+select is((select created_at from public.glucose_readings where id = '22222222-2222-2222-2222-222222222222'), '2020-01-01 00:00+00'::timestamptz, 'glucose_readings.created_at is immutable');
+select is((select user_id    from public.glucose_readings where id = '22222222-2222-2222-2222-222222222222'), 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid, 'glucose_readings.user_id is immutable');
+select is((select updated_at from public.glucose_readings where id = '22222222-2222-2222-2222-222222222222'), now(), 'glucose_readings.updated_at is set by the trigger');
+select is((select created_at from public.meals where id = '33333333-3333-3333-3333-333333333333'), '2020-01-01 00:00+00'::timestamptz, 'meals.created_at is immutable');
+select is((select user_id    from public.meals where id = '33333333-3333-3333-3333-333333333333'), 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid, 'meals.user_id is immutable');
+select is((select updated_at from public.meals where id = '33333333-3333-3333-3333-333333333333'), now(), 'meals.updated_at is set by the trigger');
 
 -- Trigger functions are not callable by API roles (2) -----------------------------
 select is(has_function_privilege('authenticated', 'public.tg_set_updated_at()', 'execute'), false, 'authenticated cannot execute tg_set_updated_at');

@@ -23,7 +23,9 @@ export default function SettingsPage() {
   const logOut = async () => {
     setLoggingOut(true);
     try {
-      await getSupabase().auth.signOut();
+      // 'local' removes the session on this device before calling the server, so
+      // logging out works offline too ('global' keeps the session if the request fails).
+      await getSupabase().auth.signOut({ scope: 'local' });
     } finally {
       queryClient.clear();
       await navigate('/login', { replace: true });

@@ -5,6 +5,7 @@ dist
 !.env.example
 .wrangler
 supabase/.temp
+supabase/.branches
 playwright-report
 test-results
 coverage

@@ -89,6 +89,7 @@ describe('SettingsPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Log out' }));
     expect(await screen.findByText('Login screen')).toBeInTheDocument();
     expect(mocks.signOut).toHaveBeenCalledTimes(1);
+    expect(mocks.signOut).toHaveBeenCalledWith({ scope: 'local' });
     expect(clear).toHaveBeenCalled();
     expect(mocks.signOut.mock.invocationCallOrder[0]).toBeLessThan(
       clear.mock.invocationCallOrder[0] as number,

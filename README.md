@@ -29,6 +29,7 @@ react-hook-form + Zod, date-fns + @date-fns/tz, Supabase (Postgres + Auth), Clou
 | `npm run typecheck`  | TypeScript project check               |
 | `npm test`           | Run Vitest once                        |
 | `npm run test:watch` | Vitest in watch mode                   |
+| `npm run test:e2e`   | Playwright smoke test (local Supabase) |
 | `npm run format`     | Prettier                               |
 | `npm run db:start`   | Start the local Supabase stack         |
 | `npm run db:stop`    | Stop the local Supabase stack          |
@@ -48,6 +49,23 @@ Schema, triggers and Row Level Security live in `supabase/migrations/`; pgTAP te
 - `src/lib/database.types.ts` was written by hand to match the schema. Regenerate it with
   `npm run db:types` once a database is reachable.
 - Remote projects get migrations with `npm run db:push` (after `supabase link`).
+
+### End-to-end tests
+
+A Playwright smoke test (`e2e/smoke.spec.ts`) drives the production build in a mobile Chromium
+against the **local** Supabase stack: log in, add/edit/delete a glucose reading, add an insulin
+injection and a meal, log out.
+
+```sh
+npx supabase start   # needs Docker; seeds the e2e user
+npx playwright install chromium   # first time only
+npm run test:e2e
+```
+
+- `playwright.config.ts` builds and previews the app on port 4173 with `VITE_SUPABASE_URL` and
+  `VITE_SUPABASE_PUBLISHABLE_KEY` taken from the local stack (`supabase status`). It refuses to run
+  unless the URL is `http://127.0.0.1` or `http://localhost`, so `.env.local` (staging) is never used.
+- The test deletes every record it creates, so it can be rerun without resetting the database.
 
 ## Creating your user
 
