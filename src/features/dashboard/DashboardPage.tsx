@@ -1,7 +1,13 @@
 import { Link } from 'react-router';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
-import { GlucoseIcon, InsulinIcon, MealIcon, SettingsIcon } from '../../components/ui/Icons';
+import {
+  GlucoseIcon,
+  InsulinIcon,
+  MealIcon,
+  ReportIcon,
+  SettingsIcon,
+} from '../../components/ui/Icons';
 import { LinkButton } from '../../components/ui/LinkButton';
 import { ListSkeleton } from '../../components/ui/ListSkeleton';
 import { formatRelative } from '../../lib/datetime';
@@ -105,6 +111,13 @@ export default function DashboardPage() {
           <p className="text-[17px] text-ink-muted">{dateLabel}</p>
         </div>
         <RefreshButton />
+        <Link
+          to="/report"
+          aria-label="Report"
+          className="inline-flex size-12 items-center justify-center rounded-xl"
+        >
+          <ReportIcon />
+        </Link>
         <Link
           to="/settings"
           aria-label="Settings"
