@@ -1,0 +1,15 @@
+# CodeRabbit configuration.
+# This public repository gets no automatic reviews (CodeRabbit limit for repos with fewer than
+# 10 stars), so a review is started by commenting `@coderabbitai review` on a PR into `main`.
+# Its approval is what lets auto-merge go ahead (the `main` ruleset requires one approval).
+reviews:
+  profile: chill
+  # Approve the PR once CodeRabbit has no open findings; request changes while it does.
+  request_changes_workflow: true
+  # No "Review skipped" status comments, e.g. on release PRs into `production`.
+  review_status: false
+  auto_review:
+    enabled: true
+    drafts: false
+    # Only PRs into the default branch (`main`) are reviewed; `production` is not listed.
+    base_branches: []
