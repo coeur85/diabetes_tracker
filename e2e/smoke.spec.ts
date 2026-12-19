@@ -117,6 +117,15 @@ test('log in, track glucose, insulin and a meal, then log out', async ({ page })
   await expect(spineMeal.getByText(MEAL_SECOND, { exact: true })).toBeVisible();
   await expect(spineGlucose(GLUCOSE_EDITED)).toBeVisible();
 
+  // The report for the default range (last 7 days) includes today's records and downloads a PDF.
+  await page.getByRole('link', { name: 'Report' }).click();
+  await expect(page.getByRole('heading', { name: 'Report', exact: true })).toBeVisible();
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download PDF' }).click();
+  expect((await downloadPromise).suggestedFilename()).toMatch(/^diabetes-report-.*\.pdf$/);
+  await nav.getByRole('link', { name: 'Today' }).click();
+  await expect(spineGlucose(GLUCOSE_EDITED)).toBeVisible();
+
   // Clean up: delete the meal, the injection and the reading.
   await spineMeal.click();
   await deleteRecord(page, 'Delete meal', 'Meal deleted');

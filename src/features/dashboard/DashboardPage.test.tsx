@@ -78,6 +78,7 @@ describe('DashboardPage', () => {
   it('has a settings link and three quick actions that return to the dashboard', async () => {
     renderRoutes(routes, '/');
     expect(screen.getByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Report' })).toHaveAttribute('href', '/report');
     expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings');
     expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Glucose' })).toHaveAttribute(

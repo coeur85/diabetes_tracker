@@ -101,3 +101,10 @@ export const FourthMealIcon = ({ className }: IconProps) => (
     <path d="M19 14.5A8 8 0 1 1 9.5 5a6.5 6.5 0 0 0 9.5 9.5zM18 3v4M16 5h4" />
   </Icon>
 );
+
+/** A page with text lines, for the report. */
+export const ReportIcon = ({ className }: IconProps) => (
+  <Icon className={className}>
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5zM14 3v5h5M9 13h6M9 17h6" />
+  </Icon>
+);
