@@ -3,7 +3,8 @@ import type { jsPDF } from 'jspdf';
 // Arabic, Arabic Supplement, Arabic Extended-A and the two presentation-form blocks.
 const ARABIC = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
 const LETTER = /\p{L}/u;
-const ARABIC_SCRIPT = /\p{Script=Arabic}/u;
+// Script_Extensions, not Script: tatweel (U+0640) is a shared (Common) letter used by Arabic.
+const ARABIC_SCRIPT = /\p{Script_Extensions=Arabic}/u;
 
 export const ARABIC_FONT = 'IBMPlexSansArabic';
 

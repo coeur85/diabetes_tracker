@@ -21,6 +21,7 @@ describe('isRtl', () => {
     expect(isRtl('٢٠٠ rice, رز')).toBe(false);
     expect(isRtl('، (Toast) شاي')).toBe(false);
     expect(isRtl('٢ رز')).toBe(true);
+    expect(isRtl('ـرز (rice)')).toBe(true);
   });
 
   it('is left to right without letters', () => {
