@@ -2,7 +2,8 @@ import type { jsPDF } from 'jspdf';
 
 // Arabic, Arabic Supplement, Arabic Extended-A and the two presentation-form blocks.
 const ARABIC = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
-const LATIN = /[A-Za-z\u00C0-\u024F]/;
+const LETTER = /\p{L}/u;
+const ARABIC_SCRIPT = /\p{Script=Arabic}/u;
 
 export const ARABIC_FONT = 'IBMPlexSansArabic';
 
@@ -10,13 +11,43 @@ export function containsArabic(text: string): boolean {
   return ARABIC.test(text);
 }
 
-/** True when the first strong (letter) character is Arabic, i.e. the text reads right to left. */
+/**
+ * True when the first letter is Arabic, i.e. the text reads right to left. Digits (Arabic-Indic too),
+ * punctuation and marks are skipped: they don't set the direction.
+ */
 export function isRtl(text: string): boolean {
   for (const ch of text) {
-    if (ARABIC.test(ch)) return true;
-    if (LATIN.test(ch)) return false;
+    if (LETTER.test(ch)) return ARABIC_SCRIPT.test(ch);
   }
   return false;
+}
+
+/**
+ * Wraps text at spaces so each line fits, measuring with `doc.getTextWidth`, which (unlike
+ * `splitTextToSize`) measures Arabic in its joined, drawn forms. The first line may be narrower. A word
+ * wider than a whole line falls back to `splitTextToSize` to break it.
+ */
+export function wrapShaped(doc: jsPDF, text: string, firstWidth: number, width: number): string[] {
+  const lines: string[] = [];
+  let line = '';
+  const limit = () => (lines.length === 0 ? firstWidth : width);
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const candidate = line ? `${line} ${word}` : word;
+    if (doc.getTextWidth(candidate) <= limit()) {
+      line = candidate;
+      continue;
+    }
+    if (line) lines.push(line);
+    if (doc.getTextWidth(word) <= limit()) {
+      line = word;
+    } else {
+      const pieces = doc.splitTextToSize(word, limit()) as string[];
+      line = pieces.pop() ?? '';
+      lines.push(...pieces);
+    }
+  }
+  if (line || lines.length === 0) lines.push(line);
+  return lines;
 }
 
 /**

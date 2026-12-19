@@ -1,5 +1,12 @@
 import type { jsPDF } from 'jspdf';
-import { ARABIC_FONT, addArabicFont, bidiOptions, containsArabic, isRtl } from './arabic';
+import {
+  ARABIC_FONT,
+  addArabicFont,
+  bidiOptions,
+  containsArabic,
+  isRtl,
+  wrapShaped,
+} from './arabic';
 import {
   REPORT_NOTE,
   buildDayGroups,
@@ -235,10 +242,16 @@ function cellFor(
     itemFont();
     const maxW = column.width - 2 * CELL_PAD_X;
     // First line shares the row with the bold category label; later lines use the full width.
-    const first = doc.splitTextToSize(items, maxW - catW) as string[];
-    const firstLine = first[0] ?? '';
-    const restText = items.slice(firstLine.length).trim();
-    const rest = restText ? (doc.splitTextToSize(restText, maxW) as string[]) : [];
+    let firstLine: string;
+    let rest: string[];
+    if (arabic) {
+      [firstLine = '', ...rest] = wrapShaped(doc, items, maxW - catW, maxW);
+    } else {
+      const first = doc.splitTextToSize(items, maxW - catW) as string[];
+      firstLine = first[0] ?? '';
+      const restText = items.slice(firstLine.length).trim();
+      rest = restText ? (doc.splitTextToSize(restText, maxW) as string[]) : [];
+    }
     const lines = [firstLine || ' ', ...rest];
     return {
       lines,
