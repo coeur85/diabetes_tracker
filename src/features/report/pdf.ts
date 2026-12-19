@@ -1,4 +1,5 @@
 import type { jsPDF } from 'jspdf';
+import { ARABIC_FONT, addArabicFont, bidiOptions, containsArabic, isRtl } from './arabic';
 import {
   REPORT_NOTE,
   buildDayGroups,
@@ -223,7 +224,15 @@ function cellFor(
     const { category, items } = entry.meal;
     font(doc, 'bold', 9.5, INK);
     const catW = doc.getTextWidth(category) + 1.6;
-    font(doc, 'normal', 9.5, INK);
+    // Helvetica has no Arabic glyphs: Arabic items use the embedded font (it covers Latin too), and are
+    // reordered for display with the direction of the whole entry so wrapped lines stay consistent.
+    const arabic = containsArabic(items);
+    const itemFont = () => {
+      font(doc, 'normal', 9.5, INK);
+      if (arabic) doc.setFont(ARABIC_FONT, 'normal');
+    };
+    const textOptions = { baseline: 'top' as const, ...(arabic ? bidiOptions(isRtl(items)) : {}) };
+    itemFont();
     const maxW = column.width - 2 * CELL_PAD_X;
     // First line shares the row with the bold category label; later lines use the full width.
     const first = doc.splitTextToSize(items, maxW - catW) as string[];
@@ -236,9 +245,9 @@ function cellFor(
       draw: (x, y) => {
         font(doc, 'bold', 9.5, TYPE_COLOR.meals);
         doc.text(category, x, y, { baseline: 'top' });
-        font(doc, 'normal', 9.5, INK);
-        doc.text(firstLine, x + catW, y, { baseline: 'top' });
-        rest.forEach((line, n) => doc.text(line, x, y + (n + 1) * 4.2, { baseline: 'top' }));
+        itemFont();
+        doc.text(firstLine, x + catW, y, textOptions);
+        rest.forEach((line, n) => doc.text(line, x, y + (n + 1) * 4.2, textOptions));
       },
     };
   }
@@ -342,6 +351,9 @@ export async function buildReportPdf(data: ReportData, options: ReportPdfOptions
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
   doc.setProperties({ title: `Diabetes report ${formatRangeLabel(options.from, options.to)}` });
+  if (options.types.meals && data.meals.some((m) => containsArabic(m.description))) {
+    await addArabicFont(doc);
+  }
 
   const days = daysInRange(options.from, options.to);
   let y = drawHeader(doc, options);
