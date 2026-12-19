@@ -4,6 +4,8 @@ describe('containsArabic', () => {
   it('detects Arabic letters anywhere in the text', () => {
     expect(containsArabic('Toast, شاي')).toBe(true);
     expect(containsArabic('رز')).toBe(true);
+    // Arabic Extended-B (U+0870–U+089F).
+    expect(containsArabic('rice \u0870')).toBe(true);
   });
 
   it('is false for Latin text and digits', () => {

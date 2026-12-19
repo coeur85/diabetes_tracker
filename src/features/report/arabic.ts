@@ -1,10 +1,9 @@
 import type { jsPDF } from 'jspdf';
 
-// Arabic, Arabic Supplement, Arabic Extended-A and the two presentation-form blocks.
-const ARABIC = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+// Any character used in Arabic text: letters in every Arabic block (including presentation forms),
+// Arabic-Indic digits and punctuation. Script_Extensions also covers tatweel (U+0640), which is Common.
+const ARABIC = /\p{Script_Extensions=Arabic}/u;
 const LETTER = /\p{L}/u;
-// Script_Extensions, not Script: tatweel (U+0640) is a shared (Common) letter used by Arabic.
-const ARABIC_SCRIPT = /\p{Script_Extensions=Arabic}/u;
 
 export const ARABIC_FONT = 'IBMPlexSansArabic';
 
@@ -18,7 +17,7 @@ export function containsArabic(text: string): boolean {
  */
 export function isRtl(text: string): boolean {
   for (const ch of text) {
-    if (LETTER.test(ch)) return ARABIC_SCRIPT.test(ch);
+    if (LETTER.test(ch)) return ARABIC.test(ch);
   }
   return false;
 }
