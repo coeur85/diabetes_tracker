@@ -25,7 +25,7 @@ export function isRtl(text: string): boolean {
 /**
  * Wraps text at spaces so each line fits, measuring with `doc.getTextWidth`, which (unlike
  * `splitTextToSize`) measures Arabic in its joined, drawn forms. The first line may be narrower. A word
- * wider than a whole line falls back to `splitTextToSize` to break it.
+ * wider than a whole line is broken between characters.
  */
 export function wrapShaped(doc: jsPDF, text: string, firstWidth: number, width: number): string[] {
   const lines: string[] = [];
@@ -38,12 +38,14 @@ export function wrapShaped(doc: jsPDF, text: string, firstWidth: number, width: 
       continue;
     }
     if (line) lines.push(line);
-    if (doc.getTextWidth(word) <= limit()) {
-      line = word;
-    } else {
-      const pieces = doc.splitTextToSize(word, limit()) as string[];
-      line = pieces.pop() ?? '';
-      lines.push(...pieces);
+    // A word wider than a whole line is broken between characters.
+    line = '';
+    for (const ch of word) {
+      if (line && doc.getTextWidth(line + ch) > limit()) {
+        lines.push(line);
+        line = '';
+      }
+      line += ch;
     }
   }
   if (line || lines.length === 0) lines.push(line);

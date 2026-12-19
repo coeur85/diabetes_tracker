@@ -40,10 +40,13 @@ describe('bidiOptions', () => {
 });
 
 describe('wrapShaped', () => {
-  // A stand-in for jsPDF: every character is 1 unit wide.
+  // A stand-in for jsPDF: every character is 1 unit wide. splitTextToSize must not be used, since it
+  // measures Arabic unshaped.
   const doc = {
     getTextWidth: (text: string) => text.length,
-    splitTextToSize: (text: string, width: number) => text.match(new RegExp(`.{1,${width}}`, 'g')),
+    splitTextToSize: () => {
+      throw new Error('splitTextToSize measures unshaped text');
+    },
   } as never;
 
   it('fills lines up to the width, with a narrower first line', () => {
@@ -57,6 +60,13 @@ describe('wrapShaped', () => {
 
   it('breaks a word wider than a line', () => {
     expect(wrapShaped(doc, 'ab abcdefgh', 4, 4)).toEqual(['ab', 'abcd', 'efgh']);
+  });
+
+  it('breaks a long word by the measured (shaped) width', () => {
+    // Joined letters draw wider than their isolated forms: here each character is 2 units.
+    const shaped = { getTextWidth: (text: string) => 2 * text.length } as never;
+    const lines = wrapShaped(shaped, 'زهرةزهرةزهرة', 6, 6);
+    expect(lines).toEqual(['زهر', 'ةزه', 'رةز', 'هرة']);
   });
 
   it('returns one empty line for empty text', () => {
