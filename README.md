@@ -1,8 +1,77 @@
 # Diabetes Tracker
 
-A single-user, mobile-first PWA for logging insulin injections, blood glucose readings and meals.
-Free tiers only (Supabase + Cloudflare). The browser talks to Supabase directly; Row Level Security
-and database constraints are the security boundary.
+A simple phone app for people with diabetes to log **blood glucose**, **insulin** and **meals**,
+and see how they relate over the day.
+
+It is a free, private, single-user web app that you install on your phone's home screen (a PWA).
+It runs on free tiers only: your data lives in your own Supabase database and the app is hosted
+on your own Cloudflare account. Nobody else can read your records.
+
+> This app is a personal logbook, not a medical device. It does not give dosing advice. Talk to
+> your care team about your treatment.
+
+## Screenshots
+
+|                                                    Today                                                     |                         Glucose history                         |                                     Add a meal                                      |                                    PDF report                                    |
+| :----------------------------------------------------------------------------------------------------------: | :-------------------------------------------------------------: | :---------------------------------------------------------------------------------: | :------------------------------------------------------------------------------: |
+| ![Today screen with a 36-hour glucose chart, latest reading and today's log](docs/screenshots/dashboard.png) | ![Glucose history grouped by day](docs/screenshots/glucose.png) | ![Add meal form with category, items, date and time](docs/screenshots/meal-new.png) | ![Report screen to download a PDF for a date range](docs/screenshots/report.png) |
+
+_Screenshots use made-up sample data._
+
+## What it does
+
+- **Log in seconds:** one tap for a glucose reading, an insulin dose (units) or a meal (one item
+  per line, with breakfast / lunch / dinner / snack / fourth meal).
+- **Today at a glance:** latest reading, last insulin dose, a glucose chart of the last 36 hours
+  (tap a point to see its value and time) and a timeline of everything logged today.
+- **History:** separate lists for glucose, insulin and meals; tap any entry to edit or delete it.
+- **PDF report:** choose a date range and download a PDF to share with your doctor.
+- **mg/dL or mmol/L:** pick your default unit in settings. Readings are stored exactly as entered.
+- **Time zones:** each entry keeps the time zone it was logged in, so travel does not shift your
+  history.
+- **Private by design:** only your account can read your data (Postgres Row Level Security). The
+  app stores no records on the phone, and sign-ups are off so nobody else can create an account.
+
+## Use it with your own accounts
+
+You need free accounts on [GitHub](https://github.com), [Supabase](https://supabase.com) and
+[Cloudflare](https://cloudflare.com). No coding is needed; it takes about 30 minutes.
+
+1. **Fork this repository** on GitHub (button at the top right of the repository page).
+2. **Create a Supabase project** (free plan). From the project's settings, note:
+   - the **project ref** (the `xxxx` in `https://xxxx.supabase.co`) and the **project URL**,
+   - the **publishable key** (Project Settings -> API Keys). It is public by design. Never use the
+     secret / service-role key.
+   - the **database password** you chose when creating the project.
+   - Create a **Supabase access token** under Account -> Access tokens.
+3. **Lock down sign-in and create your user** as described in
+   [Creating your user](#creating-your-user) (turn off sign-ups, then add yourself with
+   "Auto Confirm User").
+4. **Point the app's security policy at your project.** In your fork, edit `public/_headers` and
+   replace `https://yyathgbjzwpibprfcivo.supabase.co` with your own project URL. Commit the change.
+5. **Get Cloudflare details:** your **account ID** (shown on the Workers & Pages overview) and an
+   **API token** made from the "Edit Cloudflare Workers" template.
+6. **Add them to GitHub.** In your fork go to Settings -> Environments -> New environment, name it
+   `production`, and add:
+   - Secrets: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `CLOUDFLARE_API_TOKEN`,
+     `CLOUDFLARE_ACCOUNT_ID`
+   - Variables: `SUPABASE_PROJECT_REF`, `VITE_SUPABASE_URL` (your project URL),
+     `VITE_SUPABASE_PUBLISHABLE_KEY`
+7. **Deploy.** In your fork, enable GitHub Actions (Actions tab), then create a branch named
+   `production` from `main`. The **Deploy** workflow sets up the database and publishes the app.
+   The app's address is at the end of the "Deploy Worker" step, like
+   `https://diabetes-tracker.<your-subdomain>.workers.dev`.
+8. **Install it on your phone:** open that address, log in, and add it to your home screen (see
+   [Installing the app](#installing-the-app-pwa)).
+
+To update later, sync your fork's `main` with this repository and merge `main` into `production`.
+More detail is in [Deployment (production)](#deployment-production).
+
+## For developers
+
+The rest of this file covers local development, testing and the release process. The browser
+talks to Supabase directly; Row Level Security and database constraints are the security
+boundary.
 
 ## Stack
 
@@ -150,9 +219,13 @@ forward-only; to undo one, write a new migration.
 
 - **Free-tier pausing.** Supabase pauses free projects after 7 days of inactivity. Daily use keeps
   production active; if it ever pauses, restore it from the dashboard.
-- **No downloadable backups.** The free tier offers no backups you can download. There is no export
-  feature yet, so treat the data as non-redundant.
+- **No downloadable backups.** The free tier offers no backups you can download. The PDF report is
+  for reading, not a backup you can restore, so treat the data as non-redundant.
 - **Password reset.** There is no in-app flow. Reset the password from the Supabase dashboard
   (Authentication -> Users).
 - **iOS PWA.** The installed app has storage separate from Safari, so log in once inside the
   installed app.
+
+## License
+
+[MIT](LICENSE)
