@@ -19,6 +19,9 @@ export default defineConfig({
       // Supabase (cross-origin) requests and medical data never touch the SW.
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,svg,ico}'],
+        // jsPDF's optional dependencies (html2canvas, canvg, DOMPurify) are never used by the report
+        // (plain text only), so keep them out of the precache. The jsPDF chunks themselves stay in.
+        globIgnores: ['**/html2canvas-*.js', '**/purify.es-*.js', '**/index.es-*.js'],
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [/^\/_/, /\/[^/?]+\.[^/]+$/],
         runtimeCaching: [],

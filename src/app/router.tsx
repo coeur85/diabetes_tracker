@@ -12,6 +12,7 @@ import InsulinNewPage from '../features/insulin/InsulinNewPage';
 import MealEditPage from '../features/meals/MealEditPage';
 import MealListPage from '../features/meals/MealListPage';
 import MealNewPage from '../features/meals/MealNewPage';
+import ReportPage from '../features/report/ReportPage';
 import SettingsPage from '../features/settings/SettingsPage';
 
 export const routes: RouteObject[] = [
@@ -32,6 +33,7 @@ export const routes: RouteObject[] = [
           { path: 'meals', element: <MealListPage /> },
           { path: 'meals/new', element: <MealNewPage /> },
           { path: 'meals/:id', element: <MealEditPage /> },
+          { path: 'report', element: <ReportPage /> },
           { path: 'settings', element: <SettingsPage /> },
         ],
       },
