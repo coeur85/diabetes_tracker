@@ -229,3 +229,7 @@ forward-only; to undo one, write a new migration.
 ## License
 
 [MIT](LICENSE)
+
+The PDF report embeds IBM Plex Sans Arabic for Arabic meal descriptions
+(`src/features/report/fonts/`), licensed under the
+[SIL Open Font License 1.1](src/features/report/fonts/IBMPlexSansArabic-OFL.txt).
