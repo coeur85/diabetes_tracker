@@ -7,7 +7,7 @@ import { Field } from '../../components/ui/Field';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { toneText } from '../../components/ui/tone';
 import { useToast } from '../../components/ui/useToast';
-import { currentTimeZone, zonedDateParts } from '../../lib/datetime';
+import { currentTimeZone, shiftDate, zonedDateParts } from '../../lib/datetime';
 import { toUserMessage } from '../../lib/errors';
 import { fetchReportData } from './api';
 import { downloadBlob, buildReportPdf } from './pdf';
@@ -26,11 +26,6 @@ const ACCENT = {
   meal: 'accent-meal',
 } as const;
 
-function shiftDay(date: string, days: number): string {
-  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
-  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
-}
-
 export default function ReportPage() {
   const timeZone = currentTimeZone();
   const today = zonedDateParts(new Date().toISOString(), timeZone).date;
@@ -45,7 +40,7 @@ export default function ReportPage() {
   } = useForm<ReportFormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      from: shiftDay(today, -6),
+      from: shiftDate(today, -6),
       to: today,
       glucose: true,
       insulin: true,

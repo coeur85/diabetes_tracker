@@ -1,5 +1,4 @@
-import { combineDateTime, zonedDateParts } from '../../lib/datetime';
-import { FUTURE_TOLERANCE_MS } from '../../lib/limits';
+import { combineDateTime, shiftDate, zonedDateParts } from '../../lib/datetime';
 import type { GlucoseUnit } from '../glucose/schema';
 
 /** The few fields of a reading the chart needs. */
@@ -122,31 +121,6 @@ export interface DayTick {
   label: string;
 }
 
-/** How far back the dashboard chart reaches. */
-export const CHART_HOURS = 36;
-const HOUR_MS = 3_600_000;
-
-/** The instants the chart shows: the last CHART_HOURS hours up to `now`. */
-export function chartWindow(now: Date): { start: string; end: string } {
-  return {
-    start: new Date(now.getTime() - CHART_HOURS * HOUR_MS).toISOString(),
-    end: now.toISOString(),
-  };
-}
-
-/**
- * The range to fetch for the chart. It starts on the hour before the window starts and reaches
- * an hour past it (plus the future-entry tolerance), so the query key changes once an hour
- * instead of every minute; `inWindow` trims the rows to the exact window.
- */
-export function chartFetchRange(now: Date): { start: string; end: string } {
-  const start = Math.floor((now.getTime() - CHART_HOURS * HOUR_MS) / HOUR_MS) * HOUR_MS;
-  return {
-    start: new Date(start).toISOString(),
-    end: new Date(start + (CHART_HOURS + 1) * HOUR_MS + FUTURE_TOLERANCE_MS).toISOString(),
-  };
-}
-
 /** Readings that fall in [start, end]. */
 export function inWindow<T extends { occurred_at: string }>(
   readings: readonly T[],
@@ -161,7 +135,7 @@ export function inWindow<T extends { occurred_at: string }>(
 }
 
 export interface WindowTick extends DayTick {
-  /** A local midnight: drawn as a day boundary and labelled with the weekday. */
+  /** A local midnight: drawn as a day boundary and labelled with the weekday or date. */
   midnight: boolean;
 }
 
@@ -169,43 +143,58 @@ export interface WindowTick extends DayTick {
 const LEFT_EDGE = 0.06;
 /** Keep labels clear of the "Now" label at the right edge. */
 const RIGHT_EDGE = 0.85;
+const DAY_MS = 86_400_000;
+/** Up to this many days, noons are ticked as well as midnights. */
+const NOON_MAX_DAYS = 2;
+/** Up to this many days, midnights are labelled with the weekday; beyond it, with day and month. */
+const WEEKDAY_MAX_DAYS = 8;
+/** Dated labels are about 40px wide on a 320px chart, so more than this would collide. */
+const MAX_DATE_LABELS = 5;
+/** Enough midnights to cover the longest window, a month. */
+const MAX_DAYS = 40;
 
 /**
- * Ticks at each local midnight (labelled with the short weekday) and noon (labelled with the
- * hour) inside the window, in `timeZone`. The right edge is left for the chart's "Now" label.
+ * Ticks inside the window, in `timeZone`. Windows up to 2 days get each local midnight (short
+ * weekday) and noon (hour). Longer ones get midnights only: weekdays up to 8 days, then day and
+ * month, thinned to a few labels (with a day line only where labelled). With `reserveNow` the
+ * right edge is left for the chart's "Now" label.
  */
 export function windowTicks(
   range: { start: string; end: string },
   timeZone: string,
   locale?: string,
+  reserveNow = true,
 ): WindowTick[] {
-  const weekday = new Intl.DateTimeFormat(locale, { timeZone, weekday: 'short' });
+  const spanDays = (new Date(range.end).getTime() - new Date(range.start).getTime()) / DAY_MS;
+  const withNoon = spanDays <= NOON_MAX_DAYS;
+  const dated = spanDays > WEEKDAY_MAX_DAYS;
+  const midnightFormat = new Intl.DateTimeFormat(
+    locale,
+    dated ? { timeZone, day: 'numeric', month: 'short' } : { timeZone, weekday: 'short' },
+  );
   const hour = new Intl.DateTimeFormat(locale, { timeZone, hour: 'numeric' });
   const endDate = zonedDateParts(range.end, timeZone).date;
+  const right = reserveNow ? RIGHT_EDGE : 1;
   const ticks: WindowTick[] = [];
   let date = zonedDateParts(range.start, timeZone).date;
-  for (let guard = 0; date <= endDate && guard < 10; guard++) {
+  for (let guard = 0; date <= endDate && guard < MAX_DAYS; guard++) {
     for (const [time, midnight] of [
       ['00:00', true],
       ['12:00', false],
     ] as const) {
+      if (!midnight && !withNoon) continue;
       const iso = combineDateTime(date, time, timeZone);
       const fraction = dayFraction(iso, range);
-      if (fraction > LEFT_EDGE && fraction < RIGHT_EDGE) {
-        const label = (midnight ? weekday : hour).format(new Date(iso));
+      if (fraction > LEFT_EDGE && fraction < right) {
+        const label = (midnight ? midnightFormat : hour).format(new Date(iso));
         ticks.push({ fraction, label, midnight });
       }
     }
-    date = nextDate(date);
+    date = shiftDate(date, 1);
   }
-  return ticks;
-}
-
-/** The calendar day after a YYYY-MM-DD date. */
-function nextDate(date: string): string {
-  const d = new Date(`${date}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + 1);
-  return d.toISOString().slice(0, 10);
+  if (!dated) return ticks;
+  const step = Math.ceil(ticks.length / MAX_DATE_LABELS);
+  return ticks.filter((_, i) => i % step === 0);
 }
 
 export interface ChartGeometry {

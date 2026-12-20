@@ -11,9 +11,13 @@ export interface Page<T> {
   nextCursor: Cursor | null;
 }
 
-/** PostgREST `or` filter selecting rows strictly after the cursor in (occurred_at desc, id desc) order. */
-export function cursorFilter(cursor: Cursor): string {
-  return `occurred_at.lt."${cursor.occurred_at}",and(occurred_at.eq."${cursor.occurred_at}",id.lt.${cursor.id})`;
+/**
+ * PostgREST `or` filter selecting rows strictly after the cursor in (occurred_at desc, id desc)
+ * order, or in (occurred_at asc, id asc) order when `ascending`.
+ */
+export function cursorFilter(cursor: Cursor, ascending = false): string {
+  const op = ascending ? 'gt' : 'lt';
+  return `occurred_at.${op}."${cursor.occurred_at}",and(occurred_at.eq."${cursor.occurred_at}",id.${op}.${cursor.id})`;
 }
 
 /** Rows are fetched with limit PAGE_SIZE + 1 so we know whether another page exists. */

@@ -1,6 +1,6 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { ErrorState } from '../../components/ui/ErrorState';
+import { Field } from '../../components/ui/Field';
 import {
   GlucoseIcon,
   InsulinIcon,
@@ -9,15 +9,23 @@ import {
   SettingsIcon,
 } from '../../components/ui/Icons';
 import { LinkButton } from '../../components/ui/LinkButton';
-import { ListSkeleton } from '../../components/ui/ListSkeleton';
-import { formatRelative } from '../../lib/datetime';
+import { currentTimeZone, formatRelative, zonedDateParts } from '../../lib/datetime';
 import { useNow } from '../../lib/useNow';
 import { glucoseValueText } from '../glucose/schema';
 import { formatUnits } from '../insulin/schema';
-import { activityCounts, useLatestGlucose, useLatestInjection, useTodayActivity } from './hooks';
+import { ActivityLog } from './ActivityLog';
 import { GlucoseChart } from './GlucoseChart';
+import { useLatestGlucose, useLatestInjection } from './hooks';
+import {
+  DEFAULT_PERIOD,
+  PERIOD_OPTIONS,
+  defaultCustomRange,
+  resolvePeriod,
+  validateCustomRange,
+  type CustomRange,
+  type PeriodOption,
+} from './period';
 import { RefreshButton } from './RefreshButton';
-import { TodaySpine } from './TodaySpine';
 
 const FROM = '?from=/';
 
@@ -25,34 +33,16 @@ export default function DashboardPage() {
   const now = useNow();
   const glucose = useLatestGlucose();
   const injection = useLatestInjection();
-  const today = useTodayActivity(now);
-
-  const dateLabel = new Intl.DateTimeFormat(undefined, {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  }).format(now);
-
-  let spine;
-  if (today.isPending) {
-    spine = <ListSkeleton rows={4} />;
-  } else if (today.isError || !today.items) {
-    spine = <ErrorState onRetry={() => void today.refetch()} />;
-  } else if (today.items.length === 0) {
-    spine = (
-      <EmptyState
-        title="Nothing logged today."
-        description="Use the buttons above to add your first entry."
-      />
-    );
-  } else {
-    spine = (
-      <>
-        <p className="text-[17px] text-ink-muted">{activityCounts(today.items)}</p>
-        <TodaySpine items={today.items} />
-      </>
-    );
-  }
+  const timeZone = currentTimeZone();
+  const today = zonedDateParts(now.toISOString(), timeZone).date;
+  // Not remembered: every visit starts on the default period.
+  const [option, setOption] = useState<PeriodOption>(DEFAULT_PERIOD);
+  // Null until the dates are edited, so the default range follows "today" if the page stays open overnight.
+  const [edited, setEdited] = useState<CustomRange | null>(null);
+  const custom = edited ?? defaultCustomRange(today);
+  const isCustom = option === 'custom';
+  const errors = isCustom ? validateCustomRange(custom, today) : {};
+  const period = resolvePeriod(option, custom, now, timeZone);
 
   let latestReading;
   if (glucose.isPending) {
@@ -107,8 +97,22 @@ export default function DashboardPage() {
     <div className="flex flex-col gap-6">
       <header className="flex items-start gap-2">
         <div className="flex-1">
-          <h1 className="text-[28px] font-bold">Today</h1>
-          <p className="text-[17px] text-ink-muted">{dateLabel}</p>
+          <h1 className="text-[28px] font-bold">Last</h1>
+          <label htmlFor="period" className="sr-only">
+            Period
+          </label>
+          <select
+            id="period"
+            value={option}
+            onChange={(event) => setOption(event.target.value as PeriodOption)}
+            className="mt-1 h-12 rounded-xl border-2 border-ink-muted bg-paper px-3 text-[17px] text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          >
+            {PERIOD_OPTIONS.map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
         </div>
         <RefreshButton />
         <Link
@@ -127,34 +131,52 @@ export default function DashboardPage() {
         </Link>
       </header>
 
-      <GlucoseChart now={now} />
+      {isCustom ? (
+        <div className="grid grid-cols-2 gap-3">
+          <Field
+            label="From"
+            type="date"
+            value={custom.from}
+            error={errors.from}
+            onChange={(event) => setEdited({ ...custom, from: event.target.value })}
+          />
+          <Field
+            label="To"
+            type="date"
+            value={custom.to}
+            error={errors.to}
+            onChange={(event) => setEdited({ ...custom, to: event.target.value })}
+          />
+        </div>
+      ) : null}
 
-      <section aria-label="Latest" className="flex flex-col gap-2">
-        {latestReading}
-        <p className="text-[17px]">{latestInjection}</p>
-      </section>
+      {period ? <GlucoseChart period={period} /> : null}
 
-      <section aria-label="Add an entry" className="grid grid-cols-3 gap-3">
-        <LinkButton to={`/glucose/new${FROM}`} tone="glucose" size="tile">
-          <GlucoseIcon />
-          Glucose
-        </LinkButton>
-        <LinkButton to={`/insulin/new${FROM}`} tone="insulin" size="tile">
-          <InsulinIcon />
-          Insulin
-        </LinkButton>
-        <LinkButton to={`/meals/new${FROM}`} tone="meal" size="tile">
-          <MealIcon />
-          Meal
-        </LinkButton>
-      </section>
+      {isCustom ? null : (
+        <>
+          <section aria-label="Latest" className="flex flex-col gap-2">
+            {latestReading}
+            <p className="text-[17px]">{latestInjection}</p>
+          </section>
 
-      <section aria-labelledby="today-heading" className="flex flex-col gap-3">
-        <h2 id="today-heading" className="text-[20px] font-bold">
-          Today&apos;s log
-        </h2>
-        {spine}
-      </section>
+          <section aria-label="Add an entry" className="grid grid-cols-3 gap-3">
+            <LinkButton to={`/glucose/new${FROM}`} tone="glucose" size="tile">
+              <GlucoseIcon />
+              Glucose
+            </LinkButton>
+            <LinkButton to={`/insulin/new${FROM}`} tone="insulin" size="tile">
+              <InsulinIcon />
+              Insulin
+            </LinkButton>
+            <LinkButton to={`/meals/new${FROM}`} tone="meal" size="tile">
+              <MealIcon />
+              Meal
+            </LinkButton>
+          </section>
+        </>
+      )}
+
+      {period ? <ActivityLog period={period} now={now} timeZone={timeZone} /> : null}
     </div>
   );
 }

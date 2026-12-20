@@ -2,8 +2,6 @@ import { localDayRange } from '../../lib/datetime';
 import {
   chooseUnit,
   dayFraction,
-  chartFetchRange,
-  chartWindow,
   inWindow,
   windowTicks,
   plotPoints,
@@ -14,6 +12,7 @@ import {
   type ChartGeometry,
   type ChartReading,
 } from './chart';
+import { rollingWindow } from './period';
 
 const r = (
   id: string,
@@ -135,32 +134,6 @@ describe('dayFraction', () => {
   });
 });
 
-describe('chartWindow', () => {
-  it('covers the last 36 hours up to now', () => {
-    expect(chartWindow(new Date('2026-01-16T12:00:00Z'))).toEqual({
-      start: '2026-01-15T00:00:00.000Z',
-      end: '2026-01-16T12:00:00.000Z',
-    });
-  });
-});
-
-describe('chartFetchRange', () => {
-  it('starts on the hour before the window and reaches past now', () => {
-    expect(chartFetchRange(new Date('2026-01-16T12:34:56Z'))).toEqual({
-      start: '2026-01-15T00:00:00.000Z',
-      // 37 hours on, plus the 10-minute future-entry tolerance.
-      end: '2026-01-16T13:10:00.000Z',
-    });
-  });
-
-  it('keeps the same range (and query key) within the hour', () => {
-    const early = chartFetchRange(new Date('2026-01-16T12:00:00Z'));
-    const late = chartFetchRange(new Date('2026-01-16T12:59:59Z'));
-    expect(late).toEqual(early);
-    expect(new Date(late.end).getTime()).toBeGreaterThan(Date.parse('2026-01-16T12:59:59Z'));
-  });
-});
-
 describe('inWindow', () => {
   it('keeps readings inside the window, edges included', () => {
     const range = { start: '2026-01-15T00:00:00.000Z', end: '2026-01-16T12:00:00.000Z' };
@@ -203,6 +176,43 @@ describe('windowTicks', () => {
     ]);
   });
 
+  it('leaves the right edge free when there is no "Now" label', () => {
+    const day = { start: '2026-01-15T00:00:00.000Z', end: '2026-01-16T00:00:00.000Z' };
+    expect(windowTicks(day, 'UTC', 'en-GB', false).map((t) => t.label)).toEqual(['12']);
+    // Noon is at 0.5 either way; a window ending at 14:00 puts noon at 0.86, only kept when not reserved.
+    const late = { start: '2026-01-15T14:00:00.000Z', end: '2026-01-16T14:00:00.000Z' };
+    expect(windowTicks(late, 'UTC', 'en-GB').map((t) => t.label)).toEqual(['Fri']);
+    expect(windowTicks(late, 'UTC', 'en-GB', false).map((t) => t.label)).toEqual(['Fri', '12']);
+  });
+
+  it('ticks only midnights, labelled with the weekday, for windows of up to 8 days', () => {
+    const week = { start: '2026-01-09T12:00:00.000Z', end: '2026-01-16T12:00:00.000Z' };
+    const ticks = windowTicks(week, 'UTC', 'en-GB');
+    expect(ticks.map((t) => t.label)).toEqual(['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu']);
+    expect(ticks.every((t) => t.midnight)).toBe(true);
+  });
+
+  it('labels windows beyond 8 days with day and month, at most 5 of them', () => {
+    // 31 whole days, Dec 1 to Dec 31.
+    const month = { start: '2026-12-01T00:00:00.000Z', end: '2027-01-01T00:00:00.000Z' };
+    const ticks = windowTicks(month, 'UTC', 'en-GB', false);
+    expect(ticks.length).toBeLessThanOrEqual(5);
+    expect(ticks.length).toBeGreaterThan(2);
+    expect(ticks.every((t) => t.midnight && /^\d{1,2} \w+/.test(t.label))).toBe(true);
+    // The 29 midnights clear of the left edge, thinned to every 6th.
+    expect(ticks.map((t) => t.label)).toEqual(['3 Dec', '9 Dec', '15 Dec', '21 Dec', '27 Dec']);
+  });
+
+  it('thins a 9-day window to every second midnight', () => {
+    const nine = { start: '2026-12-01T00:00:00.000Z', end: '2026-12-10T00:00:00.000Z' };
+    expect(windowTicks(nine, 'UTC', 'en-GB', false).map((t) => t.label)).toEqual([
+      '2 Dec',
+      '4 Dec',
+      '6 Dec',
+      '8 Dec',
+    ]);
+  });
+
   it('follows the device locale hour format', () => {
     const labels = windowTicks(range, 'UTC', 'en-US').map((t) => t.label.replace(/\s/g, ' '));
     expect(labels).toEqual(['12 PM', 'Fri']);
@@ -210,7 +220,7 @@ describe('windowTicks', () => {
 
   it('uses the given zone for the wall-clock hours, across a DST change', () => {
     const now = new Date('2026-03-29T12:00:00Z');
-    const ticks = windowTicks(chartWindow(now), 'Europe/Berlin', 'en-GB');
+    const ticks = windowTicks(rollingWindow(36, now), 'Europe/Berlin', 'en-GB');
     // Noon on the 28th is 11:00 UTC (CET); midnight into the 29th is 23:00 UTC on the 28th.
     expect(ticks.map((t) => t.fraction)).toEqual([11 / 36, 23 / 36]);
     expect(ticks.map((t) => t.label)).toEqual(['12', 'Sun']);
