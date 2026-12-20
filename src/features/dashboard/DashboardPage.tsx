@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Link } from 'react-router';
 import { Field } from '../../components/ui/Field';
 import {
@@ -17,15 +16,14 @@ import { ActivityLog } from './ActivityLog';
 import { GlucoseChart } from './GlucoseChart';
 import { useLatestGlucose, useLatestInjection } from './hooks';
 import {
-  DEFAULT_PERIOD,
   PERIOD_OPTIONS,
   defaultCustomRange,
   resolvePeriod,
   validateCustomRange,
-  type CustomRange,
   type PeriodOption,
 } from './period';
 import { RefreshButton } from './RefreshButton';
+import { usePeriodSelection } from './usePeriodSelection';
 
 const FROM = '?from=/';
 
@@ -35,10 +33,9 @@ export default function DashboardPage() {
   const injection = useLatestInjection();
   const timeZone = currentTimeZone();
   const today = zonedDateParts(now.toISOString(), timeZone).date;
-  // Not remembered: every visit starts on the default period.
-  const [option, setOption] = useState<PeriodOption>(DEFAULT_PERIOD);
+  // Remembered until the app is closed, so opening an entry and coming back keeps the period.
+  const { option, setOption, edited, setEdited } = usePeriodSelection();
   // Null until the dates are edited, so the default range follows "today" if the page stays open overnight.
-  const [edited, setEdited] = useState<CustomRange | null>(null);
   const custom = edited ?? defaultCustomRange(today);
   const isCustom = option === 'custom';
   const errors = isCustom ? validateCustomRange(custom, today) : {};
