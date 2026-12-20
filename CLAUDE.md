@@ -100,13 +100,3 @@ npm run test:e2e            # Playwright smoke; needs local Supabase running
   simplicity.
 - Original workflow: Opus plans and reviews; Sonnet subagents write code; commit and push after
   each change set.
-- **Before opening a PR (and before pushing fixes to one), run the CodeRabbit CLI locally**:
-  `coderabbit review --agent --committed --base main -c CLAUDE.md` (or `--uncommitted
-  --include-untracked` for work not yet committed). Fix its valid findings first: the hosted review
-  allows about one run per hour, and each extra round costs that wait. On Windows it lives at
-  `%LOCALAPPDATA%\Programs\coderabbit\coderabbit.exe` (alias `cr`); install/sign-in docs at
-  `https://docs.coderabbit.ai/cli`. If it can't run or isn't signed in, say so before opening the
-  PR rather than skipping silently.
-- **After opening a PR into `main`, comment `@coderabbitai review`** (automatic reviews are skipped
-  for this repo) and wait for it. CodeRabbit approves the PR; address its findings with new commits
-  and request a review again until it approves. Don't merge the PR yourself.
