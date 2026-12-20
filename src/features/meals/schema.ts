@@ -1,6 +1,14 @@
 import { z } from 'zod';
 import { combineDateTime } from '../../lib/datetime';
-import { MEAL_DESCRIPTION_MAX, MEAL_DESCRIPTION_MIN } from '../../lib/limits';
+import type { Enums } from '../../lib/database.types';
+import {
+  KCAL_MAX,
+  KCAL_MIN,
+  MEAL_DESCRIPTION_MAX,
+  MEAL_DESCRIPTION_MIN,
+  NUTRITION_GRAMS_MAX,
+  NUTRITION_GRAMS_MIN,
+} from '../../lib/limits';
 import { occurredAtIssue } from '../../lib/occurredAt';
 
 export const MEAL_CATEGORIES = ['breakfast', 'lunch', 'dinner', 'snack', 'fourth_meal'] as const;
@@ -27,6 +35,51 @@ export function mealItemsText(description: string): string {
   return mealItems(description).join(', ');
 }
 
+export const NUTRITION_SOURCES = [
+  'estimated',
+  'manual',
+] as const satisfies readonly NutritionSource[];
+export type NutritionSource = Enums<'nutrition_source'>;
+
+export const GRAMS_MESSAGE = `Enter grams between ${NUTRITION_GRAMS_MIN} and ${NUTRITION_GRAMS_MAX}`;
+export const KCAL_MESSAGE = `Enter whole kcal between ${KCAL_MIN} and ${KCAL_MAX}`;
+
+/**
+ * Parses typed grams (a comma is accepted as the decimal separator), rounded to one decimal.
+ * Returns null for blank text or anything that is not a non-negative number within the limits.
+ */
+export function parseGrams(text: string): number | null {
+  const normalized = text.trim().replace(',', '.');
+  if (!/^\d+(\.\d+)?$/.test(normalized)) return null;
+  const n = Math.round(Number(normalized) * 10) / 10;
+  return n >= NUTRITION_GRAMS_MIN && n <= NUTRITION_GRAMS_MAX ? n : null;
+}
+
+/** Parses typed kcal. Returns null for blank text or anything but a whole number within the limits. */
+export function parseKcal(text: string): number | null {
+  const normalized = text.trim();
+  if (!/^\d+$/.test(normalized)) return null;
+  const n = Number(normalized);
+  return n >= KCAL_MIN && n <= KCAL_MAX ? n : null;
+}
+
+/** A stored nutrition number as typed back into the form ('' when not set). */
+export function nutritionText(value: number | null): string {
+  return value === null ? '' : String(value);
+}
+
+/** True when the meal has at least one nutrition value. */
+export function hasNutrition(meal: {
+  carbs_g: number | null;
+  protein_g: number | null;
+  fat_g: number | null;
+  kcal: number | null;
+}): boolean {
+  return (
+    meal.carbs_g !== null || meal.protein_g !== null || meal.fat_g !== null || meal.kcal !== null
+  );
+}
+
 export const DESCRIPTION_REQUIRED_MESSAGE = 'Describe the meal';
 export const DESCRIPTION_TOO_LONG_MESSAGE = `Keep the description to ${MEAL_DESCRIPTION_MAX} characters or fewer`;
 
@@ -49,6 +102,11 @@ export function mealSchema(timeZone: string, now: () => number = Date.now) {
       description: z.string(),
       date: z.string(),
       time: z.string(),
+      carbs: z.string(),
+      protein: z.string(),
+      fat: z.string(),
+      kcal: z.string(),
+      nutritionSource: z.enum(NUTRITION_SOURCES).nullable(),
     })
     .superRefine((data, ctx) => {
       const length = data.description.trim().length;
@@ -65,6 +123,14 @@ export function mealSchema(timeZone: string, now: () => number = Date.now) {
           message: DESCRIPTION_TOO_LONG_MESSAGE,
         });
       }
+      for (const field of ['carbs', 'protein', 'fat'] as const) {
+        if (data[field].trim() !== '' && parseGrams(data[field]) === null) {
+          ctx.addIssue({ code: 'custom', path: [field], message: GRAMS_MESSAGE });
+        }
+      }
+      if (data.kcal.trim() !== '' && parseKcal(data.kcal) === null) {
+        ctx.addIssue({ code: 'custom', path: ['kcal'], message: KCAL_MESSAGE });
+      }
       const issue = occurredAtIssue(data.date, data.time, timeZone, now());
       if (issue) ctx.addIssue({ code: 'custom', path: [issue.field], message: issue.message });
     });
@@ -77,13 +143,29 @@ export interface MealInput {
   time_zone: string;
   category: MealCategory;
   description: string;
+  carbs_g: number | null;
+  protein_g: number | null;
+  fat_g: number | null;
+  kcal: number | null;
+  nutrition_source: NutritionSource | null;
 }
 
 export function toMealInput(values: MealFormValues, timeZone: string): MealInput {
+  const carbs_g = parseGrams(values.carbs);
+  const protein_g = parseGrams(values.protein);
+  const fat_g = parseGrams(values.fat);
+  const kcal = parseKcal(values.kcal);
+  const any = carbs_g !== null || protein_g !== null || fat_g !== null || kcal !== null;
   return {
     occurred_at: combineDateTime(values.date, values.time, timeZone),
     time_zone: timeZone,
     category: values.category,
     description: values.description.trim(),
+    carbs_g,
+    protein_g,
+    fat_g,
+    kcal,
+    // The database requires a source exactly when a value is set.
+    nutrition_source: any ? (values.nutritionSource ?? 'manual') : null,
   };
 }

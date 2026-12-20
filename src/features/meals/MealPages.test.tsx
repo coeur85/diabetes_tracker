@@ -96,6 +96,11 @@ describe('MealNewPage', () => {
       time_zone: zone,
       category: 'dinner',
       description: 'Pasta',
+      carbs_g: null,
+      protein_g: null,
+      fat_g: null,
+      kcal: null,
+      nutrition_source: null,
     });
     expect(await screen.findByText('Meal saved')).toBeInTheDocument();
   });
@@ -108,6 +113,11 @@ describe('MealEditPage', () => {
     time_zone: 'Asia/Tokyo',
     category: 'snack',
     description: 'Apple',
+    carbs_g: null,
+    protein_g: null,
+    fat_g: null,
+    kcal: null,
+    nutrition_source: null,
   };
 
   it("shows the record's zone and keeps it on save", async () => {
@@ -125,6 +135,11 @@ describe('MealEditPage', () => {
       time_zone: 'Asia/Tokyo',
       category: 'snack',
       description: 'Apple',
+      carbs_g: null,
+      protein_g: null,
+      fat_g: null,
+      kcal: null,
+      nutrition_source: null,
     });
     expect(await screen.findByText('Meal updated')).toBeInTheDocument();
   });

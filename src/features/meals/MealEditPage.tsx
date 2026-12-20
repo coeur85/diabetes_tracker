@@ -15,7 +15,7 @@ import { toUserMessage } from '../../lib/errors';
 import { safeReturnPath } from '../../lib/navigation';
 import { useDeleteMeal, useMeal, useUpdateMeal } from './hooks';
 import { MealForm } from './MealForm';
-import { toMealInput, type MealFormValues } from './schema';
+import { nutritionText, toMealInput, type MealFormValues } from './schema';
 
 export default function MealEditPage() {
   const { id = '' } = useParams();
@@ -74,6 +74,11 @@ export default function MealEditPage() {
           initialValues={{
             category: record.category,
             description: record.description,
+            carbs: nutritionText(record.carbs_g),
+            protein: nutritionText(record.protein_g),
+            fat: nutritionText(record.fat_g),
+            kcal: nutritionText(record.kcal),
+            nutritionSource: record.nutrition_source,
             ...zonedDateParts(record.occurred_at, timeZone),
           }}
           timeZone={timeZone}

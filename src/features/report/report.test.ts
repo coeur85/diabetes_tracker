@@ -57,6 +57,11 @@ const meal = (
   time_zone: tz,
   category,
   description,
+  carbs_g: null,
+  protein_g: null,
+  fat_g: null,
+  kcal: null,
+  nutrition_source: null,
 });
 
 describe('ranges', () => {

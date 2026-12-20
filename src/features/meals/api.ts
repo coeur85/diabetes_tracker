@@ -6,10 +6,20 @@ import type { MealInput } from './schema';
 
 export type Meal = Pick<
   Tables<'meals'>,
-  'id' | 'occurred_at' | 'time_zone' | 'category' | 'description'
+  | 'id'
+  | 'occurred_at'
+  | 'time_zone'
+  | 'category'
+  | 'description'
+  | 'carbs_g'
+  | 'protein_g'
+  | 'fat_g'
+  | 'kcal'
+  | 'nutrition_source'
 >;
 
-const COLUMNS = 'id, occurred_at, time_zone, category, description';
+const COLUMNS =
+  'id, occurred_at, time_zone, category, description, carbs_g, protein_g, fat_g, kcal, nutrition_source';
 
 export async function listMeals(cursor: Cursor | null): Promise<Page<Meal>> {
   let query = getSupabase()
