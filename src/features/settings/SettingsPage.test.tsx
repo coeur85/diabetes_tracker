@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider, createMemoryRouter } from 'react-router';
+import { SELECTION_KEY } from '../dashboard/usePeriodSelection';
 import SettingsPage from './SettingsPage';
 
 const mocks = vi.hoisted(() => ({
@@ -81,7 +82,8 @@ describe('SettingsPage', () => {
     expect(mocks.upsert).toHaveBeenCalledWith({ glucose_unit: 'mmol/L' });
   });
 
-  it('logs out, clears the query cache and goes to /login', async () => {
+  it('logs out, clears the query cache and the dashboard period, and goes to /login', async () => {
+    sessionStorage.setItem(SELECTION_KEY, JSON.stringify({ option: '1w', edited: null }));
     mocks.maybeSingle.mockResolvedValue({ data: row('mg/dL'), error: null });
     mocks.signOut.mockResolvedValue({ error: null });
     const user = userEvent.setup();
@@ -91,6 +93,7 @@ describe('SettingsPage', () => {
     expect(mocks.signOut).toHaveBeenCalledTimes(1);
     expect(mocks.signOut).toHaveBeenCalledWith({ scope: 'local' });
     expect(clear).toHaveBeenCalled();
+    expect(sessionStorage.getItem(SELECTION_KEY)).toBeNull();
     expect(mocks.signOut.mock.invocationCallOrder[0]).toBeLessThan(
       clear.mock.invocationCallOrder[0] as number,
     );
