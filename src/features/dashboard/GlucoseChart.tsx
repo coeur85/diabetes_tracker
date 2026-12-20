@@ -5,8 +5,6 @@ import type { GlucoseReading } from '../glucose/api';
 import { formatGlucose, glucoseValueText } from '../glucose/schema';
 import { useSettings } from '../settings/useSettings';
 import {
-  CHART_HOURS,
-  chartWindow,
   chooseUnit,
   inWindow,
   plotPoints,
@@ -17,7 +15,8 @@ import {
   yScale,
   type ChartGeometry,
 } from './chart';
-import { useChartGlucose } from './hooks';
+import { usePeriodGlucose } from './hooks';
+import type { ResolvedPeriod } from './period';
 
 /** Drawn in a 320-wide box that scales to the screen, so text is about 14px on a 320px phone. */
 const GEOMETRY: ChartGeometry = {
@@ -33,13 +32,13 @@ const ASPECT = 'aspect-[320/200]';
 const HIT_RADIUS = 16;
 
 /**
- * Glucose over the last 36 hours, up to now, as a line. Only readings in the user's unit are
- * drawn; readings in the other unit are counted, never converted. Tapping (or focusing and
- * pressing Enter on) a point shows its value and the date and time it was recorded.
+ * Glucose over the selected period as a line; a rolling period ends at "now". Only readings in
+ * the user's unit are drawn; readings in the other unit are counted, never converted. Tapping
+ * (or focusing and pressing Enter on) a point shows its value and the date and time it was recorded.
  */
-export function GlucoseChart({ now }: { now: Date }) {
+export function GlucoseChart({ period }: { period: ResolvedPeriod }) {
   const settings = useSettings();
-  const query = useChartGlucose(now);
+  const query = usePeriodGlucose(period);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   if (query.isPending || settings.isPending) {
@@ -61,7 +60,7 @@ export function GlucoseChart({ now }: { now: Date }) {
   }
 
   const g = GEOMETRY;
-  const range = chartWindow(now);
+  const range = period.window;
   const readings = inWindow(query.data, range);
   const unit = chooseUnit(settings.data?.glucose_unit, readings);
   const { plotted, hiddenCount, hiddenUnit } = splitByUnit(readings, unit);
@@ -70,7 +69,7 @@ export function GlucoseChart({ now }: { now: Date }) {
     unit,
   );
   const points = plotPoints(plotted, range, scale, g);
-  const ticks = windowTicks(range, currentTimeZone());
+  const ticks = windowTicks(range, currentTimeZone(), undefined, period.rolling);
   const plotRight = g.width - g.right;
   const plotBottom = g.height - g.bottom;
   // A selected reading that was deleted or slid out of the window is simply no longer selected.
@@ -86,13 +85,13 @@ export function GlucoseChart({ now }: { now: Date }) {
   };
 
   return (
-    <section aria-label={`Glucose, last ${CHART_HOURS} hours`} className="flex flex-col gap-1">
+    <section aria-label={`Glucose, ${period.phrase}`} className="flex flex-col gap-1">
       <p className="text-[17px] text-ink-muted">
-        Last {CHART_HOURS} hours · {unit}
+        {period.title} · {unit}
       </p>
       <svg
         role="group"
-        aria-label={summaryLabel(plotted, unit)}
+        aria-label={summaryLabel(plotted, unit, period)}
         viewBox={`0 0 ${g.width} ${g.height}`}
         className="h-auto w-full touch-manipulation"
       >
@@ -142,15 +141,17 @@ export function GlucoseChart({ now }: { now: Date }) {
               </g>
             );
           })}
-          <text
-            x={plotRight}
-            y={g.height - 8}
-            textAnchor="end"
-            fontSize="14"
-            className="fill-ink-muted"
-          >
-            Now
-          </text>
+          {period.rolling ? (
+            <text
+              x={plotRight}
+              y={g.height - 8}
+              textAnchor="end"
+              fontSize="14"
+              className="fill-ink-muted"
+            >
+              Now
+            </text>
+          ) : null}
           {points.length > 1 ? (
             <polyline
               points={points.map((p) => `${p.x},${p.y}`).join(' ')}
@@ -192,7 +193,7 @@ export function GlucoseChart({ now }: { now: Date }) {
               fontSize="16"
               className="fill-ink-muted"
             >
-              No readings in the last {CHART_HOURS} hours
+              No readings in this period
             </text>
           ) : null}
         </g>
@@ -249,8 +250,12 @@ function readingLabel(r: GlucoseReading): string {
 }
 
 /** e.g. "Glucose, last 36 hours: 3 readings in mg/dL, lowest 95, highest 180, latest 142 at Dec 17, 2026, 1:30 PM". */
-function summaryLabel(plotted: readonly GlucoseReading[], unit: string): string {
-  const prefix = `Glucose, last ${CHART_HOURS} hours`;
+function summaryLabel(
+  plotted: readonly GlucoseReading[],
+  unit: string,
+  period: ResolvedPeriod,
+): string {
+  const prefix = `Glucose, ${period.phrase}`;
   const latest = plotted.at(-1);
   if (!latest) return `${prefix}: no readings in ${unit}`;
   const values = plotted.map((r) => r.value);

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { currentTimeZone, zonedDateParts } from '../../lib/datetime';
+import { currentTimeZone, shiftDate, zonedDateParts } from '../../lib/datetime';
 
 interface DayGroupedListProps<T> {
   items: readonly T[];
@@ -14,14 +14,9 @@ interface DayGroupedListProps<T> {
   now?: Date;
 }
 
-function shiftDay(key: string, days: number): string {
-  const [y, m, d] = key.split('-').map(Number) as [number, number, number];
-  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
-}
-
 function dayHeading(key: string, today: string): string {
   if (key === today) return 'Today';
-  if (key === shiftDay(today, -1)) return 'Yesterday';
+  if (key === shiftDate(today, -1)) return 'Yesterday';
   const [y, m, d] = key.split('-').map(Number) as [number, number, number];
   return new Intl.DateTimeFormat(undefined, {
     timeZone: 'UTC',

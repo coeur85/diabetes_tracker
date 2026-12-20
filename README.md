@@ -22,8 +22,9 @@ _Screenshots use made-up sample data._
 
 - **Log in seconds:** one tap for a glucose reading, an insulin dose (units) or a meal (one item
   per line, with breakfast / lunch / dinner / snack / fourth meal).
-- **Today at a glance:** latest reading, last insulin dose, a glucose chart of the last 36 hours
-  (tap a point to see its value and time) and a timeline of everything logged today.
+- **Today at a glance:** latest reading, last insulin dose, a glucose chart (tap a point to see its
+  value and time) and a timeline of everything logged, for the last 24 hours, 36 hours, 2 days,
+  1 week or a date range you pick.
 - **History:** separate lists for glucose, insulin and meals; tap any entry to edit or delete it.
 - **PDF report:** choose a date range and download a PDF to share with your doctor.
 - **mg/dL or mmol/L:** pick your default unit in settings. Readings are stored exactly as entered.
