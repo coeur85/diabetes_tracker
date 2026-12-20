@@ -1,4 +1,5 @@
 import { fireEvent, screen, within } from '@testing-library/react';
+import { Link } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import { renderRoutes } from '../../test-utils';
 import { reportRange } from '../report/report';
@@ -29,6 +30,8 @@ const NOW = new Date(2026, 11, 17, 12, 0, 0);
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(NOW);
+  // The period choice is remembered in sessionStorage; each test starts from the default.
+  sessionStorage.clear();
   Object.values(mocks).forEach((m) => m.mockReset());
   mocks.fetchLatestGlucose.mockResolvedValue(null);
   mocks.fetchLatestInsulin.mockResolvedValue(null);
@@ -200,6 +203,36 @@ describe('DashboardPage', () => {
       expect(mocks.fetchGlucoseInRange).toHaveBeenCalledWith(rollingFetchRange(36, NOW));
       // The chart and the log share one glucose query.
       expect(mocks.fetchGlucoseInRange).toHaveBeenCalledTimes(1);
+    });
+
+    it('remembers the chosen period after opening an entry and coming back', async () => {
+      mocks.fetchGlucoseInRange.mockResolvedValue([
+        { id: 'g1', occurred_at: ago(30), time_zone: zone, value: 142, unit: 'mg/dL' },
+      ]);
+      const user = userEvent.setup();
+      renderRoutes([...routes, { path: '/glucose/:id', element: <Link to="/">Back</Link> }], '/');
+      await screen.findByRole('list');
+      await user.selectOptions(select(), '1 week');
+
+      await user.click(within(screen.getByRole('list')).getByRole('link', { name: /142/ }));
+      await user.click(await screen.findByRole('link', { name: 'Back' }));
+
+      expect(await screen.findByRole('combobox', { name: 'Period' })).toHaveValue('1w');
+      expect(lastRange()).toEqual(rollingFetchRange(168, NOW));
+    });
+
+    it('remembers an edited date range', async () => {
+      const user = userEvent.setup();
+      const first = renderRoutes(routes, '/');
+      await screen.findByText('No readings yet');
+      await user.selectOptions(select(), 'Period');
+      fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-12-15' } });
+      first.unmount();
+
+      renderRoutes(routes, '/');
+      expect(select()).toHaveValue('custom');
+      expect(screen.getByLabelText('From')).toHaveValue('2026-12-15');
+      expect(screen.getByLabelText('To')).toHaveValue('2026-12-17');
     });
 
     it('refetches chart and log for the chosen rolling period', async () => {
