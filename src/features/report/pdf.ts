@@ -8,8 +8,6 @@ import {
   wrapShaped,
 } from './arabic';
 import {
-  ESTIMATE_NOTE,
-  REPORT_NOTE,
   buildDayGroups,
   buildSummaryCards,
   daysInRange,
@@ -17,8 +15,8 @@ import {
   formatRangeLabel,
   formatRangeWithDays,
   includedTypes,
-  reportHasEstimates,
   reportHasNutrition,
+  reportNote,
   type DayGroup,
   type LogEntry,
   type ReportData,
@@ -425,10 +423,7 @@ export async function buildReportPdf(data: ReportData, options: ReportPdfOptions
   }
 
   font(doc, 'normal', 8.5, MUTED);
-  const noteText = reportHasEstimates(data, options.types)
-    ? `${REPORT_NOTE} ${ESTIMATE_NOTE}`
-    : REPORT_NOTE;
-  const note = doc.splitTextToSize(noteText, CONTENT_W) as string[];
+  const note = doc.splitTextToSize(reportNote(data, options.types), CONTENT_W) as string[];
   if (y + note.length * 3.8 > PAGE_H - MARGIN_BOTTOM) {
     doc.addPage();
     y = MARGIN_TOP;

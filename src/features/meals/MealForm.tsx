@@ -177,7 +177,8 @@ export function MealForm({ initialValues, timeZone, timeHint, onSubmit }: MealFo
           </p>
         ) : null}
         <p className="text-[15px] text-ink-muted">
-          Estimate only. Check before using it for insulin doses.
+          Estimating sends the description to an AI service (OpenRouter). Estimate only. Check
+          before using it for insulin doses.
         </p>
       </fieldset>
       <DateTimeFields

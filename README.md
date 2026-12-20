@@ -5,7 +5,9 @@ and see how they relate over the day.
 
 It is a free, private, single-user web app that you install on your phone's home screen (a PWA).
 It runs on free tiers only: your data lives in your own Supabase database and the app is hosted
-on your own Cloudflare account. Nobody else can read your records.
+on your own Cloudflare account. Nobody else can read your records. The one exception is the
+optional meal nutrition estimate: tapping it sends that meal's description (only the text, never
+other records) to an AI model through OpenRouter.
 
 > This app is a personal logbook, not a medical device. It does not give dosing advice. Talk to
 > your care team about your treatment.
@@ -32,6 +34,9 @@ _Screenshots use made-up sample data._
   history.
 - **Private by design:** only your account can read your data (Postgres Row Level Security). The
   app stores no records on the phone, and sign-ups are off so nobody else can create an account.
+- **Nutrition estimate (optional):** tap a button on the meal form to estimate carbs, protein, fat
+  and calories. Only the meal's description is sent, through OpenRouter, to providers with zero data
+  retention. The numbers are estimates: check them before using them for insulin doses.
 
 ## Use it with your own accounts
 
@@ -222,6 +227,11 @@ Password reset: Supabase dashboard -> Authentication -> Users.
 
 Rollback: revert the change on the `production` branch to redeploy the previous app. Migrations are
 forward-only; to undo one, write a new migration.
+
+A Worker rollback does not touch the `estimate-meal` Edge Function: it stays callable by signed-in
+users. To stop all calls to OpenRouter, delete the function
+(`npx supabase functions delete estimate-meal --project-ref <ref>`) or revoke the key in OpenRouter.
+The next deploy from `production` redeploys the function and its secret.
 
 ## Data safety caveats
 

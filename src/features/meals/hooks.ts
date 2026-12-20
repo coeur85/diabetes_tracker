@@ -2,7 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import type { Cursor } from '../../lib/keyset';
 import { invalidateDashboard } from '../../lib/queryKeys';
 import { createMeal, getMeal, listMeals, removeMeal, updateMeal } from './api';
-import type { MealInput } from './schema';
+import type { MealInput, MealUpdate } from './schema';
 
 export const mealKeys = {
   all: ['meals'] as const,
@@ -38,7 +38,7 @@ export function useCreateMeal() {
 export function useUpdateMeal(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: MealInput) => updateMeal(id, input),
+    mutationFn: (input: MealUpdate) => updateMeal(id, input),
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: mealKeys.all }),

@@ -136,18 +136,31 @@ describe('MealEditPage', () => {
     expect(screen.getByRole('radio', { name: 'Snack', checked: true })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Save meal' }));
     await waitFor(() => expect(mocks.updateMeal).toHaveBeenCalledTimes(1));
+    // Nutrition the form left untouched is not sent, so it can't overwrite a newer save.
     expect(mocks.updateMeal).toHaveBeenCalledWith('m1', {
       occurred_at: '2025-03-10T05:30:00.000Z',
       time_zone: 'Asia/Tokyo',
       category: 'snack',
       description: 'Apple',
-      carbs_g: null,
+    });
+    expect(await screen.findByText('Meal updated')).toBeInTheDocument();
+  });
+
+  it('sends nutrition on edit only when it was changed', async () => {
+    const user = userEvent.setup();
+    mocks.getMeal.mockResolvedValue(record);
+    mocks.updateMeal.mockResolvedValue(record);
+    renderRoutes(routes, '/meals/m1');
+    await user.type(await screen.findByLabelText('Carbs (g)'), '30');
+    await user.click(screen.getByRole('button', { name: 'Save meal' }));
+    await waitFor(() => expect(mocks.updateMeal).toHaveBeenCalledTimes(1));
+    expect(mocks.updateMeal.mock.calls[0]![1]).toMatchObject({
+      carbs_g: 30,
       protein_g: null,
       fat_g: null,
       kcal: null,
-      nutrition_source: null,
+      nutrition_source: 'manual',
     });
-    expect(await screen.findByText('Meal updated')).toBeInTheDocument();
   });
 
   it('deletes after confirmation', async () => {
@@ -217,7 +230,9 @@ describe('MealForm nutrition', () => {
     expect(screen.getByLabelText('Carbs (g)')).toHaveValue('45.5');
     expect(screen.getByLabelText('Calories (kcal)')).toHaveValue('520');
     expect(
-      screen.getByText('Estimate only. Check before using it for insulin doses.'),
+      screen.getByText(
+        'Estimating sends the description to an AI service (OpenRouter). Estimate only. Check before using it for insulin doses.',
+      ),
     ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Save meal' }));
     await waitFor(() => expect(mocks.createMeal).toHaveBeenCalledTimes(1));

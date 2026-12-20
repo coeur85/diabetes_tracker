@@ -15,7 +15,7 @@ import { toUserMessage } from '../../lib/errors';
 import { safeReturnPath } from '../../lib/navigation';
 import { useDeleteMeal, useMeal, useUpdateMeal } from './hooks';
 import { MealForm } from './MealForm';
-import { nutritionText, toMealInput, type MealFormValues } from './schema';
+import { keepUntouchedNutrition, nutritionText, toMealInput, type MealFormValues } from './schema';
 
 export default function MealEditPage() {
   const { id = '' } = useParams();
@@ -52,7 +52,7 @@ export default function MealEditPage() {
     // Show and keep the record's own zone, not the device's.
     const timeZone = record.time_zone;
     const save = async (values: MealFormValues) => {
-      await update.mutateAsync(toMealInput(values, timeZone));
+      await update.mutateAsync(keepUntouchedNutrition(toMealInput(values, timeZone), record));
       toast.show('Meal updated');
       void navigate(from);
     };

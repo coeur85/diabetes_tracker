@@ -3,12 +3,7 @@ import type { GlucoseReading } from '../glucose/api';
 import { glucoseValueText, type GlucoseUnit } from '../glucose/schema';
 import type { InsulinInjection } from '../insulin/api';
 import type { Meal } from '../meals/api';
-import {
-  MEAL_CATEGORIES,
-  MEAL_CATEGORY_LABELS,
-  hasNutrition,
-  mealItems,
-} from '../meals/schema';
+import { MEAL_CATEGORIES, MEAL_CATEGORY_LABELS, hasNutrition, mealItems } from '../meals/schema';
 import { mergeActivity, type ActivityItem } from '../dashboard/hooks';
 
 export type ReportType = 'glucose' | 'insulin' | 'meals';
@@ -479,10 +474,22 @@ export function reportHasNutrition(data: ReportData, types: ReportTypes): boolea
 
 /** True when the report shows any AI-estimated nutrition value. */
 export function reportHasEstimates(data: ReportData, types: ReportTypes): boolean {
-  return types.meals && data.meals.some((m) => hasNutrition(m) && m.nutrition_source === 'estimated');
+  return (
+    types.meals && data.meals.some((m) => hasNutrition(m) && m.nutrition_source === 'estimated')
+  );
 }
 
-export const ESTIMATE_NOTE = `${ESTIMATE_MARK} marks nutrition estimated by AI from the meal description. Check before using it for insulin doses.`;
+export const ESTIMATE_NOTE = `${ESTIMATE_MARK} marks nutrition estimated by AI from the meal description.`;
+/** Shown whenever nutrition appears: unmarked values were edited by hand, which may have kept estimated numbers. */
+export const NUTRITION_NOTE =
+  'Unmarked nutrition was entered or edited by hand and may still include AI estimates. Check nutrition before using it for insulin doses.';
 
 export const REPORT_NOTE =
   'Times are shown in the time zone each entry was recorded in. Glucose values are shown in the unit they were recorded in and are never converted.';
+
+/** The note under the daily log: the advisory appears whenever the report shows nutrition. */
+export function reportNote(data: ReportData, types: ReportTypes): string {
+  if (!reportHasNutrition(data, types)) return REPORT_NOTE;
+  const estimates = reportHasEstimates(data, types) ? `${ESTIMATE_NOTE} ` : '';
+  return `${REPORT_NOTE} ${estimates}${NUTRITION_NOTE}`;
+}

@@ -108,6 +108,18 @@ describe('estimate-meal handle', () => {
     expect(res.status).toBe(422);
   });
 
+  it('accepts a heavy portion whose nutrition is within the limits', async () => {
+    const water = { name: 'Water', grams: 1500, carbs_g: 0, protein_g: 0, fat_g: 0, kcal: 0 };
+    const res = await handle(post({ description: '1.5 L water' }), ok({ items: [water] }));
+    expect(res.status).toBe(200);
+  });
+
+  it('returns 422 when a portion weighs over 5000 g', async () => {
+    const vat = { name: 'Soup', grams: 5001, carbs_g: 10, protein_g: 5, fat_g: 2, kcal: 80 };
+    const res = await handle(post({ description: 'soup' }), ok({ items: [vat] }));
+    expect(res.status).toBe(422);
+  });
+
   it('returns 422 when an item has a negative value', async () => {
     const bread = { name: 'Bread', grams: 50, carbs_g: 25, protein_g: 4, fat_g: 1, kcal: 130 };
     const odd = { name: 'Odd', grams: 10, carbs_g: -5, protein_g: 0, fat_g: 0, kcal: 0 };

@@ -1,4 +1,5 @@
 import {
+  keepUntouchedNutrition,
   DESCRIPTION_REQUIRED_MESSAGE,
   DESCRIPTION_TOO_LONG_MESSAGE,
   guessMealCategory,
@@ -177,5 +178,42 @@ describe('toMealInput nutrition', () => {
       nutrition_source: 'estimated',
     });
     expect(input({ fat: '0' })).toMatchObject({ fat_g: 0, nutrition_source: 'manual' });
+  });
+});
+
+describe('keepUntouchedNutrition', () => {
+  const base = {
+    occurred_at: '2026-12-20T10:00:00.000Z',
+    time_zone: 'Africa/Cairo',
+    category: 'lunch' as const,
+    description: 'Rice',
+  };
+  const saved = {
+    carbs_g: 45.5,
+    protein_g: 20,
+    fat_g: 12,
+    kcal: 520,
+    nutrition_source: 'estimated' as const,
+  };
+
+  it('leaves out nutrition the form did not change', () => {
+    const update = keepUntouchedNutrition({ ...base, ...saved }, saved);
+    expect(update).toEqual(base);
+  });
+
+  it('also leaves out unchanged blank nutrition', () => {
+    const blank = {
+      carbs_g: null,
+      protein_g: null,
+      fat_g: null,
+      kcal: null,
+      nutrition_source: null,
+    };
+    expect(keepUntouchedNutrition({ ...base, ...blank }, blank)).toEqual(base);
+  });
+
+  it('sends the whole set when any nutrition value changed', () => {
+    const edited = { ...base, ...saved, kcal: 530, nutrition_source: 'manual' as const };
+    expect(keepUntouchedNutrition(edited, saved)).toEqual(edited);
   });
 });

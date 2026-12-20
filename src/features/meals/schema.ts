@@ -150,6 +150,26 @@ export interface MealInput {
   nutrition_source: NutritionSource | null;
 }
 
+const NUTRITION_KEYS = ['carbs_g', 'protein_g', 'fat_g', 'kcal', 'nutrition_source'] as const;
+type NutritionKey = (typeof NUTRITION_KEYS)[number];
+
+/** An update that may leave the stored nutrition as it is. */
+export type MealUpdate = Omit<MealInput, NutritionKey> & Partial<Pick<MealInput, NutritionKey>>;
+
+/**
+ * Drops the nutrition from an update when the form left it as loaded, so saving another change
+ * (category, time, description) never overwrites nutrition saved meanwhile from another session.
+ */
+export function keepUntouchedNutrition(
+  input: MealInput,
+  loaded: Pick<MealInput, NutritionKey>,
+): MealUpdate {
+  if (NUTRITION_KEYS.some((key) => input[key] !== loaded[key])) return input;
+  const update: MealUpdate = { ...input };
+  for (const key of NUTRITION_KEYS) delete update[key];
+  return update;
+}
+
 export function toMealInput(values: MealFormValues, timeZone: string): MealInput {
   const carbs_g = parseGrams(values.carbs);
   const protein_g = parseGrams(values.protein);

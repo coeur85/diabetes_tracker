@@ -14,6 +14,8 @@ import {
   reportHasEstimates,
   reportHasNutrition,
   ESTIMATE_NOTE,
+  NUTRITION_NOTE,
+  reportNote,
   REPORT_NOTE,
   reportRange,
   summarizeGlucose,
@@ -335,5 +337,15 @@ describe('nutrition', () => {
     expect(reportHasEstimates(only([est]), mealsOnly)).toBe(true);
     expect(ESTIMATE_NOTE).toContain('estimated by AI');
     expect(REPORT_NOTE).not.toContain('AI');
+  });
+
+  it('adds the insulin-dose advisory whenever nutrition is shown, not only with estimates', () => {
+    expect(reportNote(only([none]), mealsOnly)).toBe(REPORT_NOTE);
+    expect(reportNote(only([man]), mealsOnly)).toBe(`${REPORT_NOTE} ${NUTRITION_NOTE}`);
+    expect(reportNote(only([est, man]), mealsOnly)).toBe(
+      `${REPORT_NOTE} ${ESTIMATE_NOTE} ${NUTRITION_NOTE}`,
+    );
+    expect(reportNote(only([est]), { ...mealsOnly, meals: false })).toBe(REPORT_NOTE);
+    expect(NUTRITION_NOTE).toContain('insulin doses');
   });
 });

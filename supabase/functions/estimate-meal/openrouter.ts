@@ -34,9 +34,10 @@ export async function callOpenRouter(
         type: 'json_schema',
         json_schema: { name: 'meal_estimate', strict: true, schema: OUTPUT_SCHEMA },
       },
-      // Only route to providers that enforce the schema and don't keep or train on prompts:
-      // meal descriptions are health data.
-      provider: { require_parameters: true, data_collection: 'deny' },
+      // Meal descriptions are health data. Only route to providers that enforce the schema
+      // (require_parameters), don't store prompts non-transiently or train on them
+      // (data_collection: 'deny'), and have zero data retention (zdr).
+      provider: { require_parameters: true, data_collection: 'deny', zdr: true },
     }),
   });
   if (!res.ok) throw new Error(`OpenRouter responded ${res.status}`);

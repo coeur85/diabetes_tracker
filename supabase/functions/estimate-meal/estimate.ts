@@ -9,6 +9,8 @@ const GRAMS_MIN = 0;
 const GRAMS_MAX = 1000;
 const KCAL_MIN = 0;
 const KCAL_MAX = 10000;
+// Portion weight is not stored, so it has its own sanity bound (e.g. 1.5 L of water is 1500 g).
+const PORTION_GRAMS_MAX = 5000;
 
 export const LIMITS = {
   DESCRIPTION_MIN,
@@ -152,7 +154,9 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   );
   const itemsOk = clean.every(
     (i) =>
-      [i.grams, i.carbs_g, i.protein_g, i.fat_g].every((g) => g >= GRAMS_MIN && g <= GRAMS_MAX) &&
+      i.grams >= 0 &&
+      i.grams <= PORTION_GRAMS_MAX &&
+      [i.carbs_g, i.protein_g, i.fat_g].every((g) => g >= GRAMS_MIN && g <= GRAMS_MAX) &&
       i.kcal >= KCAL_MIN &&
       i.kcal <= KCAL_MAX,
   );

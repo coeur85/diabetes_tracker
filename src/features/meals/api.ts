@@ -2,7 +2,7 @@ import { getSupabase } from '../../lib/supabase';
 import { cursorFilter, toPage, type Cursor, type Page } from '../../lib/keyset';
 import { PAGE_SIZE } from '../../lib/limits';
 import type { Tables } from '../../lib/database.types';
-import type { MealInput } from './schema';
+import type { MealInput, MealUpdate } from './schema';
 
 export type Meal = Pick<
   Tables<'meals'>,
@@ -51,7 +51,7 @@ export async function createMeal(input: MealInput): Promise<Meal> {
   return data;
 }
 
-export async function updateMeal(id: string, input: MealInput): Promise<Meal> {
+export async function updateMeal(id: string, input: MealUpdate): Promise<Meal> {
   const { data, error } = await getSupabase()
     .from('meals')
     .update(input)

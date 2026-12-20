@@ -32,7 +32,7 @@ describe('callOpenRouter', () => {
         type: 'json_schema',
         json_schema: { name: 'meal_estimate', strict: true, schema: OUTPUT_SCHEMA },
       },
-      provider: { require_parameters: true, data_collection: 'deny' },
+      provider: { require_parameters: true, data_collection: 'deny', zdr: true },
     });
   });
 
