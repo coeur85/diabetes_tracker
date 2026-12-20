@@ -40,6 +40,70 @@ describe('ActivitySpine', () => {
     ]);
   });
 
+  it("keeps a day's section, and focus inside it, when its first entry leaves the window", () => {
+    const items = [
+      reading('a', '2026-12-16T22:00:00Z', 'UTC'),
+      reading('b', '2026-12-17T08:00:00Z', 'UTC'),
+      reading('c', '2026-12-17T09:00:00Z', 'UTC'),
+    ];
+    const view = renderSpine(items, true);
+    const sectionBefore = screen.getByRole('region', { name: 'Today' });
+    const link = screen.getAllByRole('link')[2]!;
+    link.focus();
+
+    view.rerender(
+      <MemoryRouter>
+        <ActivitySpine items={items.slice(2)} groupByDay={true} today="2026-12-17" />
+      </MemoryRouter>,
+    );
+    // MemoryRouter re-renders its tree, so compare the section element, not just its text.
+    expect(screen.getByRole('region', { name: 'Today' })).toBe(sectionBefore);
+    expect(document.activeElement).toBe(link);
+  });
+
+  it("keeps each day's section, and focus inside it, when a newer entry arrives", () => {
+    const items = [
+      reading('a', '2026-12-16T22:00:00Z', 'UTC'),
+      reading('b', '2026-12-17T08:00:00Z', 'UTC'),
+    ];
+    const view = renderSpine(items, true);
+    const sectionBefore = screen.getByRole('region', { name: 'Yesterday' });
+    const link = screen.getAllByRole('link')[0]!;
+    link.focus();
+
+    view.rerender(
+      <MemoryRouter>
+        <ActivitySpine
+          items={[...items, reading('c', '2026-12-17T09:00:00Z', 'UTC')]}
+          groupByDay={true}
+          today="2026-12-17"
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('region', { name: 'Yesterday' })).toBe(sectionBefore);
+    expect(document.activeElement).toBe(link);
+  });
+
+  it('keeps a later run of a repeated date when an earlier run of that date leaves the window', () => {
+    const items = [
+      reading('a', '2026-12-17T00:00:00Z', 'UTC'), // 17 Dec
+      reading('b', '2026-12-17T01:00:00Z', 'America/Los_Angeles'), // 16 Dec
+      reading('c', '2026-12-17T09:00:00Z', 'UTC'), // 17 Dec
+    ];
+    const view = renderSpine(items, true);
+    const sectionBefore = screen.getAllByRole('region', { name: 'Today' })[1];
+    const link = screen.getAllByRole('link')[2]!;
+    link.focus();
+
+    view.rerender(
+      <MemoryRouter>
+        <ActivitySpine items={items.slice(1)} groupByDay={true} today="2026-12-17" />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('region', { name: 'Today' })).toBe(sectionBefore);
+    expect(document.activeElement).toBe(link);
+  });
+
   it('keeps a run for each repeat of a date after travel, with every entry shown', () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
     renderSpine(

@@ -108,12 +108,21 @@ export function ActivitySpine({
   groupByDay: boolean;
   today: string;
 }) {
-  const groups: { date: string; items: ActivityItem[] }[] = [];
+  const groups: { date: string; run: number; items: ActivityItem[] }[] = [];
   for (const item of items) {
     const date = zonedDateParts(item.occurred_at, item.time_zone).date;
     const last = groups.at(-1);
     if (last && last.date === date) last.items.push(item);
-    else groups.push({ date, items: [item] });
+    else groups.push({ date, run: 0, items: [item] });
+  }
+  // A section is keyed by its date, so it keeps its element (and any focus inside it) as entries
+  // leave the rolling window or new ones arrive. Only after travel can a date come round again:
+  // the newest run of a date keeps the bare date and older runs add their number counted from the
+  // newest, which stays put as old entries leave (a new run of the same date can still shift it).
+  const runs = new Map<string, number>();
+  for (const group of [...groups].reverse()) {
+    group.run = (runs.get(group.date) ?? 0) + 1;
+    runs.set(group.date, group.run);
   }
   // Entries recorded in different zones can fall on different dates even within one local day.
   if (!groupByDay && groups.length < 2) return <Spine items={items} />;
@@ -122,10 +131,11 @@ export function ActivitySpine({
     <div className="flex flex-col gap-4">
       {groups.map((group) => {
         const heading = dayHeading(group.date, today);
-        // After travel a date can come round again, so key each run by its first entry too.
-        const first = group.items[0];
         return (
-          <section key={`${group.date}-${first?.kind}-${first?.id}`} aria-label={heading}>
+          <section
+            key={group.run === 1 ? group.date : `${group.date}-${group.run}`}
+            aria-label={heading}
+          >
             <h3 className="text-[17px] font-bold">{heading}</h3>
             <Spine items={group.items} />
           </section>

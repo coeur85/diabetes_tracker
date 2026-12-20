@@ -32,6 +32,17 @@ describe('fetchAll', () => {
     expect(fetchPage).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps a row once when an edit moves it onto a later page', async () => {
+    const rows = Array.from({ length: PAGE }, (_, i) => row(i));
+    const moved = rows[0]!;
+    const fetchPage = vi.fn((after: Cursor | null) =>
+      Promise.resolve({ data: after ? [moved, row(PAGE)] : rows, error: null }),
+    );
+    const result = await fetchAll(fetchPage);
+    expect(result).toHaveLength(PAGE + 1);
+    expect(new Set(result.map((r) => r.id)).size).toBe(PAGE + 1);
+  });
+
   it('throws the first error', async () => {
     const error = new Error('boom');
     await expect(fetchAll(() => Promise.resolve({ data: null, error }))).rejects.toBe(error);
