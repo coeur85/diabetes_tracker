@@ -94,9 +94,10 @@ There is no hosted staging.
 5. `npm run dev`
 
 To try the meal nutrition estimate locally, copy `supabase/functions/.env.example` to
-`supabase/functions/.env`, set `ANTHROPIC_API_KEY`, and run `npx supabase functions serve
-estimate-meal --env-file supabase/functions/.env` (or restart `npx supabase start`). The file is
-git-ignored. Tests never call Claude; they use a fake model.
+`supabase/functions/.env`, set `OPENROUTER_API_KEY`, and restart `npx supabase start` (or run
+`npx supabase functions serve estimate-meal --env-file supabase/functions/.env`). The file is
+git-ignored. The model is the `MODEL` constant in `supabase/functions/estimate-meal/openrouter.ts`.
+Tests never call a model; they use a fake one.
 
 The seeded local user `e2e@example.test` can log in locally; see `supabase/seed.sql` for the
 password. Do not point local development at production.
@@ -188,9 +189,8 @@ itself, so a half-filled form is not lost. Regenerate icons from `public/icon.sv
 
 The existing Supabase project (`yyathgbjzwpibprfcivo`) is production. `.github/workflows/deploy.yml`
 runs on every push to `production`: it reuses the CI workflow, then applies `supabase/migrations`
-(never the seed), deploys the `estimate-meal` Edge Function, then deploys the Worker with
-`wrangler deploy`. Migrations run before the Worker
-deploys, so each migration must be backward-compatible with the app version currently deployed.
+(never the seed), sets the Edge Function secret from GitHub and deploys the `estimate-meal` Edge
+Function, then deploys the Worker with `wrangler deploy`. Migrations run before the Worker deploys, so each migration must be backward-compatible with the app version currently deployed.
 
 One-time setup:
 
@@ -203,7 +203,8 @@ One-time setup:
    template (or a minimal one with Account -> Workers Scripts: Edit).
 4. **GitHub environment.** Settings -> Environments -> `production`:
    - Secrets: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `CLOUDFLARE_API_TOKEN`,
-     `CLOUDFLARE_ACCOUNT_ID`.
+     `CLOUDFLARE_ACCOUNT_ID`, `OPENROUTER_API_KEY` (the deploy copies it into the Edge Function's
+     Supabase secrets).
    - Variables: `SUPABASE_PROJECT_REF`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`
      (the last two are public by design).
    - Optionally restrict the environment to the `production` branch and add required reviewers.
@@ -211,9 +212,7 @@ One-time setup:
    and `e2e`; disallow force pushes.
 6. **First release.** Create the `production` branch from `main` and push it. The Worker URL is
    printed by wrangler (`diabetes-tracker.<subdomain>.workers.dev`).
-7. **Anthropic key.** Once, set the Edge Function's secret (it is not passed from CI):
-   `npx supabase secrets set ANTHROPIC_API_KEY=... --project-ref <ref>`.
-8. **Verify.** `curl -sI <url>` should show the CSP and HSTS headers. Then install the app on your
+7. **Verify.** `curl -sI <url>` should show the CSP and HSTS headers. Then install the app on your
    phone (see Installing the app).
 
 The CSP `connect-src` in `public/_headers` is pinned to the production Supabase project. If the

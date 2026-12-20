@@ -4,8 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Single-user, mobile-first PWA for logging insulin injections, glucose readings and meals. React SPA
 served by an assets-only Cloudflare Worker; the browser talks to Supabase directly. **The only
-server-side code is the `estimate-meal` Edge Function (calls Claude Haiku, never touches the DB,
-`verify_jwt` on); Postgres RLS, CHECK constraints and triggers are the security and validation
+server-side code is the `estimate-meal` Edge Function (estimates meal nutrition through OpenRouter,
+never touches the DB, `verify_jwt` on plus a signed-in-user check); Postgres RLS, CHECK constraints and triggers are the security and validation
 boundary for all data.** See `README.md` for setup, deployment runbook and data-safety caveats.
 
 ## Commands
@@ -69,11 +69,13 @@ npm run test:e2e            # Playwright smoke; needs local Supabase running
   Latest reading/injection and the add tiles are hidden when Period is selected. The choice is
   kept in sessionStorage (`usePeriodSelection.ts`; option and dates only) until the app is closed
   or the user logs out; a saved range that no longer validates falls back to the default range.
-- `supabase/functions/estimate-meal/`: Edge Function (Deno) that estimates meal nutrition with
-  Claude Haiku. `estimate.ts` is pure and runtime-agnostic (CORS, validation, totals; tested by
-  Vitest with a fake model, limits mirror `src/lib/limits.ts`); `index.ts` is the Deno entry with the
-  Anthropic SDK call and is excluded from `tsc`. Needs `ANTHROPIC_API_KEY` (local:
-  `supabase/functions/.env`; production: Supabase secret). CI never calls Claude.
+- `supabase/functions/estimate-meal/`: Edge Function (Deno) that estimates meal nutrition through
+  OpenRouter. `estimate.ts` is pure and runtime-agnostic (CORS, signed-in-user check, validation,
+  prompt, totals; limits mirror `src/lib/limits.ts`); `openrouter.ts` makes the model call (the
+  model is the `MODEL` constant, changed in code, not config); `index.ts` is the Deno entry and is
+  excluded from `tsc`. Needs `OPENROUTER_API_KEY` (local: `supabase/functions/.env`; production:
+  GitHub `production` environment secret, which `deploy.yml` copies into Supabase). Tests use a
+  fake model or fake fetch; CI never calls a model.
 - `src/components/ui/`: shared form controls, lists, dialogs, toast, icons. Record-type colours
   come from Tailwind tokens in `src/index.css` (glucose / insulin / meal).
 - `src/lib/`: `supabase.ts` (lazy client), `limits.ts` (**single source of validation limits,

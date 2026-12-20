@@ -44,9 +44,24 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      - name: Set Edge Function secrets
+        # From the production environment's GitHub secrets. Written to a temporary env file so the
+        # key never appears on a command line.
+        run: |
+          if [ -z "$OPENROUTER_API_KEY" ]; then
+            echo "OPENROUTER_API_KEY must be set as a secret on the production environment." >&2
+            exit 1
+          fi
+          env_file="$RUNNER_TEMP/functions.env"
+          printf 'OPENROUTER_API_KEY=%s\n' "$OPENROUTER_API_KEY" > "$env_file"
+          supabase secrets set --env-file "$env_file" --project-ref "$SUPABASE_PROJECT_REF"
+          rm -f "$env_file"
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
       - name: Deploy Edge Functions
-        # --use-api bundles server-side, so no Docker is needed. ANTHROPIC_API_KEY is a Supabase
-        # secret set once by hand (see README), not passed from CI.
+        # --use-api bundles server-side, so no Docker is needed.
         run: supabase functions deploy estimate-meal --use-api --project-ref "$SUPABASE_PROJECT_REF"
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

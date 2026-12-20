@@ -18,6 +18,8 @@
   },
   "include": [
     "supabase/functions/estimate-meal/estimate.ts",
-    "supabase/functions/estimate-meal/estimate.test.ts"
+    "supabase/functions/estimate-meal/estimate.test.ts",
+    "supabase/functions/estimate-meal/openrouter.ts",
+    "supabase/functions/estimate-meal/openrouter.test.ts"
   ]
 }
