@@ -1,4 +1,4 @@
-import { useQueries, useQuery, type QueryKey } from '@tanstack/react-query';
+import { useQuery, type QueryKey } from '@tanstack/react-query';
 import { activityKey, latestKey } from '../../lib/queryKeys';
 import type { GlucoseReading } from '../glucose/api';
 import type { InsulinInjection } from '../insulin/api';
@@ -87,19 +87,17 @@ export function useLatestInjection() {
 /** Glucose, insulin and meals in the period, in three parallel queries (glucose shared with the chart). */
 export function usePeriodActivity(period: ResolvedPeriod) {
   const glucose = usePeriodGlucose(period);
-  const [insulin, meals] = useQueries({
-    queries: [
-      {
-        queryKey: periodKey(period, 'insulin'),
-        queryFn: () => fetchInsulinInRange(period.fetch),
-        placeholderData: keepWithinOption<InsulinInjection[]>(period),
-      },
-      {
-        queryKey: periodKey(period, 'meals'),
-        queryFn: () => fetchMealsInRange(period.fetch),
-        placeholderData: keepWithinOption<Meal[]>(period),
-      },
-    ],
+  // Separate useQuery calls rather than useQueries: a useQueries observer is replaced when its key
+  // changes, so the hourly move would lose the previous rows that placeholderData keeps on screen.
+  const insulin = useQuery({
+    queryKey: periodKey(period, 'insulin'),
+    queryFn: () => fetchInsulinInRange(period.fetch),
+    placeholderData: keepWithinOption<InsulinInjection[]>(period),
+  });
+  const meals = useQuery({
+    queryKey: periodKey(period, 'meals'),
+    queryFn: () => fetchMealsInRange(period.fetch),
+    placeholderData: keepWithinOption<Meal[]>(period),
   });
 
   const isPending = glucose.isPending || insulin.isPending || meals.isPending;
