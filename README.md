@@ -93,6 +93,11 @@ There is no hosted staging.
    (public by design; never use the service-role key).
 5. `npm run dev`
 
+To try the meal nutrition estimate locally, copy `supabase/functions/.env.example` to
+`supabase/functions/.env`, set `ANTHROPIC_API_KEY`, and run `npx supabase functions serve
+estimate-meal --env-file supabase/functions/.env` (or restart `npx supabase start`). The file is
+git-ignored. Tests never call Claude; they use a fake model.
+
 The seeded local user `e2e@example.test` can log in locally; see `supabase/seed.sql` for the
 password. Do not point local development at production.
 
@@ -183,7 +188,8 @@ itself, so a half-filled form is not lost. Regenerate icons from `public/icon.sv
 
 The existing Supabase project (`yyathgbjzwpibprfcivo`) is production. `.github/workflows/deploy.yml`
 runs on every push to `production`: it reuses the CI workflow, then applies `supabase/migrations`
-(never the seed) and deploys the Worker with `wrangler deploy`. Migrations run before the Worker
+(never the seed), deploys the `estimate-meal` Edge Function, then deploys the Worker with
+`wrangler deploy`. Migrations run before the Worker
 deploys, so each migration must be backward-compatible with the app version currently deployed.
 
 One-time setup:
@@ -205,7 +211,9 @@ One-time setup:
    and `e2e`; disallow force pushes.
 6. **First release.** Create the `production` branch from `main` and push it. The Worker URL is
    printed by wrangler (`diabetes-tracker.<subdomain>.workers.dev`).
-7. **Verify.** `curl -sI <url>` should show the CSP and HSTS headers. Then install the app on your
+7. **Anthropic key.** Once, set the Edge Function's secret (it is not passed from CI):
+   `npx supabase secrets set ANTHROPIC_API_KEY=... --project-ref <ref>`.
+8. **Verify.** `curl -sI <url>` should show the CSP and HSTS headers. Then install the app on your
    phone (see Installing the app).
 
 The CSP `connect-src` in `public/_headers` is pinned to the production Supabase project. If the

@@ -3,9 +3,10 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 Single-user, mobile-first PWA for logging insulin injections, glucose readings and meals. React SPA
-served by an assets-only Cloudflare Worker; the browser talks to Supabase directly. **There is no
-custom backend: Postgres RLS, CHECK constraints and triggers are the security and validation
-boundary.** See `README.md` for setup, deployment runbook and data-safety caveats.
+served by an assets-only Cloudflare Worker; the browser talks to Supabase directly. **The only
+server-side code is the `estimate-meal` Edge Function (calls Claude Haiku, never touches the DB,
+`verify_jwt` on); Postgres RLS, CHECK constraints and triggers are the security and validation
+boundary for all data.** See `README.md` for setup, deployment runbook and data-safety caveats.
 
 ## Commands
 
@@ -68,6 +69,11 @@ npm run test:e2e            # Playwright smoke; needs local Supabase running
   Latest reading/injection and the add tiles are hidden when Period is selected. The choice is
   kept in sessionStorage (`usePeriodSelection.ts`; option and dates only) until the app is closed
   or the user logs out; a saved range that no longer validates falls back to the default range.
+- `supabase/functions/estimate-meal/`: Edge Function (Deno) that estimates meal nutrition with
+  Claude Haiku. `estimate.ts` is pure and runtime-agnostic (CORS, validation, totals; tested by
+  Vitest with a fake model, limits mirror `src/lib/limits.ts`); `index.ts` is the Deno entry with the
+  Anthropic SDK call and is excluded from `tsc`. Needs `ANTHROPIC_API_KEY` (local:
+  `supabase/functions/.env`; production: Supabase secret). CI never calls Claude.
 - `src/components/ui/`: shared form controls, lists, dialogs, toast, icons. Record-type colours
   come from Tailwind tokens in `src/index.css` (glucose / insulin / meal).
 - `src/lib/`: `supabase.ts` (lazy client), `limits.ts` (**single source of validation limits,
