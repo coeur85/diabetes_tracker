@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { combineDateTime, currentTimeZone } from '../../lib/datetime';
 import { renderRoutes } from '../../test-utils';
+import { GRAMS_MESSAGE } from './schema';
 import MealEditPage from './MealEditPage';
 import MealListPage from './MealListPage';
 import MealNewPage from './MealNewPage';
@@ -12,6 +13,11 @@ const mocks = vi.hoisted(() => ({
   createMeal: vi.fn(),
   updateMeal: vi.fn(),
   removeMeal: vi.fn(),
+  invoke: vi.fn(),
+}));
+
+vi.mock('../../lib/supabase', () => ({
+  getSupabase: () => ({ functions: { invoke: mocks.invoke } }),
 }));
 
 vi.mock('./api', () => ({
@@ -171,6 +177,11 @@ describe('MealListPage', () => {
           time_zone: 'UTC',
           category: 'fourth_meal',
           description: 'Toast',
+          carbs_g: null,
+          protein_g: null,
+          fat_g: null,
+          kcal: null,
+          nutrition_source: null,
         },
       ],
       nextCursor: null,
@@ -178,5 +189,160 @@ describe('MealListPage', () => {
     renderRoutes(routes, '/meals');
     expect(await screen.findByText('Fourth meal')).toBeInTheDocument();
     expect(screen.getByText('Toast')).toBeInTheDocument();
+  });
+});
+
+describe('MealForm nutrition', () => {
+  const totals = { carbs_g: 45.5, protein_g: 20, fat_g: 12, kcal: 520 };
+  const estimateOk = () =>
+    mocks.invoke.mockResolvedValue({ data: { items: [], totals }, error: null });
+
+  async function setup() {
+    const user = userEvent.setup();
+    mocks.createMeal.mockResolvedValue({});
+    renderRoutes(routes, '/meals/new');
+    await user.type(screen.getByLabelText('What did you eat?'), 'Rice');
+    fillDateTime('2025-06-01', '19:45');
+    return user;
+  }
+
+  const saved = () => mocks.createMeal.mock.calls[0]![0];
+
+  it('fills the four fields from an estimate and saves it as estimated', async () => {
+    estimateOk();
+    const user = await setup();
+    await user.click(screen.getByRole('button', { name: 'Estimate nutrition' }));
+    expect(await screen.findByRole('button', { name: 'Estimate again' })).toBeInTheDocument();
+    expect(mocks.invoke).toHaveBeenCalledWith('estimate-meal', { body: { description: 'Rice' } });
+    expect(screen.getByLabelText('Carbs (g)')).toHaveValue('45.5');
+    expect(screen.getByLabelText('Calories (kcal)')).toHaveValue('520');
+    expect(
+      screen.getByText('Estimate only. Check before using it for insulin doses.'),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save meal' }));
+    await waitFor(() => expect(mocks.createMeal).toHaveBeenCalledTimes(1));
+    expect(saved()).toMatchObject({
+      carbs_g: 45.5,
+      protein_g: 20,
+      fat_g: 12,
+      kcal: 520,
+      nutrition_source: 'estimated',
+    });
+  });
+
+  it('saves manual after editing an estimated value', async () => {
+    estimateOk();
+    const user = await setup();
+    await user.click(screen.getByRole('button', { name: 'Estimate nutrition' }));
+    await screen.findByRole('button', { name: 'Estimate again' });
+    await user.clear(screen.getByLabelText('Protein (g)'));
+    await user.type(screen.getByLabelText('Protein (g)'), '25');
+    await user.click(screen.getByRole('button', { name: 'Save meal' }));
+    await waitFor(() => expect(mocks.createMeal).toHaveBeenCalledTimes(1));
+    expect(saved()).toMatchObject({ protein_g: 25, nutrition_source: 'manual' });
+  });
+
+  it('saves manual when filled by hand, with the other values null', async () => {
+    const user = await setup();
+    await user.type(screen.getByLabelText('Carbs (g)'), '30,5');
+    await user.click(screen.getByRole('button', { name: 'Save meal' }));
+    await waitFor(() => expect(mocks.createMeal).toHaveBeenCalledTimes(1));
+    expect(saved()).toMatchObject({
+      carbs_g: 30.5,
+      protein_g: null,
+      fat_g: null,
+      kcal: null,
+      nutrition_source: 'manual',
+    });
+  });
+
+  it('saves nulls when all fields are blank', async () => {
+    const user = await setup();
+    await user.type(screen.getByLabelText('Carbs (g)'), '3');
+    await user.clear(screen.getByLabelText('Carbs (g)'));
+    await user.click(screen.getByRole('button', { name: 'Save meal' }));
+    await waitFor(() => expect(mocks.createMeal).toHaveBeenCalledTimes(1));
+    expect(saved()).toMatchObject({ carbs_g: null, nutrition_source: null });
+  });
+
+  it('warns when the description changes after an estimate', async () => {
+    estimateOk();
+    const user = await setup();
+    await user.click(screen.getByRole('button', { name: 'Estimate nutrition' }));
+    await screen.findByRole('button', { name: 'Estimate again' });
+    const hint = 'The description changed since the estimate. The numbers may be out of date.';
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText('What did you eat?'), ' and beans');
+    expect(await screen.findByText(hint)).toBeInTheDocument();
+    expect(screen.getByLabelText('Carbs (g)')).toHaveValue('45.5');
+  });
+
+  it('shows a toast and keeps typed values when the estimate fails', async () => {
+    mocks.invoke.mockResolvedValue({ data: null, error: new Error('boom') });
+    const user = await setup();
+    await user.type(screen.getByLabelText('Fat (g)'), '9');
+    await user.click(screen.getByRole('button', { name: 'Estimate nutrition' }));
+    expect(await screen.findByText("Couldn't estimate nutrition. Try again.")).toBeInTheDocument();
+    expect(screen.getByLabelText('Fat (g)')).toHaveValue('9');
+    expect(screen.getByLabelText('Carbs (g)')).toHaveValue('');
+  });
+
+  it('disables the estimate button without a description', () => {
+    renderRoutes(routes, '/meals/new');
+    expect(screen.getByRole('button', { name: 'Estimate nutrition' })).toBeDisabled();
+  });
+
+  it('rejects invalid grams', async () => {
+    const user = await setup();
+    await user.type(screen.getByLabelText('Carbs (g)'), 'abc');
+    await user.click(screen.getByRole('button', { name: 'Save meal' }));
+    expect(await screen.findByText(GRAMS_MESSAGE)).toBeInTheDocument();
+    expect(mocks.createMeal).not.toHaveBeenCalled();
+  });
+
+  it('offers "Estimate again" for an estimated record, without an out-of-date hint', async () => {
+    mocks.getMeal.mockResolvedValue({
+      id: 'm2',
+      occurred_at: '2025-03-10T05:30:00Z',
+      time_zone: 'UTC',
+      category: 'lunch',
+      description: 'Pasta',
+      carbs_g: 60,
+      protein_g: null,
+      fat_g: null,
+      kcal: null,
+      nutrition_source: 'estimated',
+    });
+    renderRoutes(routes, '/meals/m2');
+    expect(await screen.findByRole('button', { name: 'Estimate again' })).toBeInTheDocument();
+    expect(screen.queryByText(/description changed/)).not.toBeInTheDocument();
+  });
+});
+
+describe('MealListPage nutrition', () => {
+  it('shows nutrition chips and extends the row label', async () => {
+    mocks.listMeals.mockResolvedValue({
+      items: [
+        {
+          id: 'm1',
+          occurred_at: '2025-03-10T05:30:00Z',
+          time_zone: 'UTC',
+          category: 'lunch',
+          description: 'Toast',
+          carbs_g: 45,
+          protein_g: null,
+          fat_g: null,
+          kcal: 520,
+          nutrition_source: 'estimated',
+        },
+      ],
+      nextCursor: null,
+    });
+    renderRoutes(routes, '/meals');
+    expect(await screen.findByText('≈45 g')).toBeInTheDocument();
+    expect(screen.getByText('≈520 kcal')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /estimated carbs 45 g, 520 kcal/ }),
+    ).toBeInTheDocument();
   });
 });

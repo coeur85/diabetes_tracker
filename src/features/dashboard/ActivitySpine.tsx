@@ -4,7 +4,7 @@ import { formatTimeInZone, shiftDate, zonedDateParts } from '../../lib/datetime'
 import { formatGlucose } from '../glucose/schema';
 import { formatUnits } from '../insulin/schema';
 import { MealSummary } from '../meals/MealSummary';
-import { MEAL_CATEGORY_LABELS, mealItemsText } from '../meals/schema';
+import { MEAL_CATEGORY_LABELS, mealItemsText, nutritionLabel } from '../meals/schema';
 import type { ActivityItem } from './hooks';
 
 function entryPath(item: ActivityItem): string {
@@ -20,8 +20,10 @@ function entryLabel(item: ActivityItem, time: string): string {
       return item.units === null
         ? `Insulin at ${time}`
         : `Insulin ${formatUnits(item.units)} at ${time}`;
-    case 'meal':
-      return `${MEAL_CATEGORY_LABELS[item.category]}: ${mealItemsText(item.description)} at ${time}`;
+    case 'meal': {
+      const nutrition = nutritionLabel(item);
+      return `${MEAL_CATEGORY_LABELS[item.category]}: ${mealItemsText(item.description)}${nutrition ? `, ${nutrition}` : ''} at ${time}`;
+    }
   }
 }
 
@@ -72,7 +74,11 @@ function Spine({ items }: { items: readonly ActivityItem[] }) {
                     )}
                   </span>
                 ) : (
-                  <MealSummary category={item.category} description={item.description} />
+                  <MealSummary
+                    category={item.category}
+                    description={item.description}
+                    nutrition={item}
+                  />
                 )}
               </span>
             </Link>

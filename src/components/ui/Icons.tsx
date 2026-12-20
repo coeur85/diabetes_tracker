@@ -108,3 +108,31 @@ export const ReportIcon = ({ className }: IconProps) => (
     <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5zM14 3v5h5M9 13h6M9 17h6" />
   </Icon>
 );
+
+/** A wheat ear. */
+export const CarbsIcon = ({ className }: IconProps) => (
+  <Icon className={className}>
+    <path d="M12 22V9M12 9c-2.5 0-4-1.5-4-4 2.5 0 4 1.5 4 4zM12 9c2.5 0 4-1.5 4-4-2.5 0-4 1.5-4 4zM12 15c-2.5 0-4-1.5-4-4 2.5 0 4 1.5 4 4zM12 15c2.5 0 4-1.5 4-4-2.5 0-4 1.5-4 4zM12 2v3" />
+  </Icon>
+);
+
+/** A drumstick. */
+export const ProteinIcon = ({ className }: IconProps) => (
+  <Icon className={className}>
+    <path d="M15 3a6 6 0 0 1 4.2 10.2c-1.6 1.6-4 2-6.2 1.2L9.5 17.5 7 15l3-3.5C9.2 9.3 9.6 6.9 11.2 5.3A6 6 0 0 1 15 3zM7 15l-3.5 3.5M5 19.5l1.5 1.5M2.5 17l1.5 1.5" />
+  </Icon>
+);
+
+/** An oil drop with a highlight curve, distinct from the blood drop. */
+export const FatIcon = ({ className }: IconProps) => (
+  <Icon className={className}>
+    <path d="M12 3c3.5 4.2 6 7.2 6 10.5a6 6 0 0 1-12 0C6 10.2 8.5 7.2 12 3zM9.5 14a2.5 2.5 0 0 0 2 2.5" />
+  </Icon>
+);
+
+/** A flame. */
+export const CaloriesIcon = ({ className }: IconProps) => (
+  <Icon className={className}>
+    <path d="M12 22a7 7 0 0 0 7-7c0-3.5-2.5-5.5-3.5-8-1.5 1-2.5 2.5-2.5 4-1-1-2-3-1.5-6C8 6 5 10 5 15a7 7 0 0 0 7 7z" />
+  </Icon>
+);

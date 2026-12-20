@@ -169,3 +169,23 @@ export function toMealInput(values: MealFormValues, timeZone: string): MealInput
     nutrition_source: any ? (values.nutritionSource ?? 'manual') : null,
   };
 }
+
+interface NutritionFields {
+  carbs_g: number | null;
+  protein_g: number | null;
+  fat_g: number | null;
+  kcal: number | null;
+  nutrition_source: NutritionSource | null;
+}
+
+/** Accessible text for a meal's nutrition, e.g. "estimated carbs 45 g, protein 20 g, fat 12 g, 520 kcal" ('' when none). */
+export function nutritionLabel(meal: NutritionFields): string {
+  const parts = [
+    meal.carbs_g !== null ? `carbs ${meal.carbs_g} g` : null,
+    meal.protein_g !== null ? `protein ${meal.protein_g} g` : null,
+    meal.fat_g !== null ? `fat ${meal.fat_g} g` : null,
+    meal.kcal !== null ? `${meal.kcal} kcal` : null,
+  ].filter((p): p is string => p !== null);
+  if (parts.length === 0) return '';
+  return `${meal.nutrition_source === 'estimated' ? 'estimated ' : ''}${parts.join(', ')}`;
+}
