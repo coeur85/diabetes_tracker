@@ -242,6 +242,20 @@ describe('MealForm nutrition', () => {
     expect(saved()).toMatchObject({ protein_g: 25, nutrition_source: 'manual' });
   });
 
+  it('blocks saving while estimating', async () => {
+    let finish: (value: unknown) => void = () => {};
+    mocks.invoke.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const user = await setup();
+    await user.click(screen.getByRole('button', { name: 'Estimate nutrition' }));
+    expect(await screen.findByRole('button', { name: 'Save meal' })).toBeDisabled();
+    // A submit that bypasses the disabled button is ignored too.
+    fireEvent.submit(screen.getByRole('button', { name: 'Save meal' }).closest('form')!);
+    expect(mocks.createMeal).not.toHaveBeenCalled();
+    finish({ data: { items: [], totals }, error: null });
+    await screen.findByRole('button', { name: 'Estimate again' });
+    expect(screen.getByRole('button', { name: 'Save meal' })).toBeEnabled();
+  });
+
   it('keeps the four fields read-only while estimating', async () => {
     let finish: (value: unknown) => void = () => {};
     mocks.invoke.mockReturnValue(new Promise((resolve) => (finish = resolve)));

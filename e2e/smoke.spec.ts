@@ -213,14 +213,22 @@ test('estimate meal nutrition, edit it by hand, and see it in the meals list', a
   }
 
   // Removes rows left behind by an earlier failed run, then (at the end) the ones created here.
+  // Every page of the list is loaded before counting, so older leftovers are found too.
   async function purge() {
-    await openMeals();
     const mine = row('E2E nutrition ');
-    for (let remaining = await mine.count(); remaining > 0; remaining--) {
+    const showEarlier = main.getByRole('button', { name: 'Show earlier' });
+    for (;;) {
+      await openMeals();
+      while (await showEarlier.isVisible()) {
+        // The list first shows cached pages, then refetches them; the button can vanish once the
+        // refetch finds no further page, so a click that finds nothing just re-checks.
+        await showEarlier.click({ timeout: 2_000 }).catch(() => {});
+        await expect(main.getByRole('button', { name: 'Loading…' })).toHaveCount(0);
+      }
+      if ((await mine.count()) === 0) return;
       await mine.first().click();
       await deleteRecord(page, 'Delete meal', 'Meal deleted');
       await expect(page).toHaveURL(/\/meals$/);
-      await expect(mine).toHaveCount(remaining - 1);
     }
   }
 

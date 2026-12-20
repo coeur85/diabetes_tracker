@@ -85,6 +85,8 @@ export function MealForm({ initialValues, timeZone, timeHint, onSubmit }: MealFo
     });
 
   const submit = handleSubmit(async (values) => {
+    // Saving now would drop the pending estimate's result (Enter can submit past the disabled button).
+    if (estimate.isPending) return;
     setServerError(null);
     try {
       await onSubmit(values);
@@ -190,7 +192,12 @@ export function MealForm({ initialValues, timeZone, timeHint, onSubmit }: MealFo
           {serverError}
         </p>
       ) : null}
-      <Button type="submit" tone="meal" loading={isSubmitting} disabled={!online}>
+      <Button
+        type="submit"
+        tone="meal"
+        loading={isSubmitting}
+        disabled={!online || estimate.isPending}
+      >
         {isSubmitting ? 'Saving…' : 'Save meal'}
       </Button>
       <OfflineHint />
