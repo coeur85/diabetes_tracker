@@ -76,6 +76,8 @@ export function MealForm({ initialValues, timeZone, timeHint, onSubmit }: MealFo
     );
     setValue('nutritionSource', allBlank ? null : 'manual', { shouldDirty: true });
   }
+  // Read-only (not disabled, so the values still submit) while an estimate is running, so the
+  // result can't overwrite a hand edit made in the meantime.
   const nutritionRegister = (field: NutritionField) =>
     register(field, {
       onChange: (event: { target: { value: string } }) =>
@@ -135,6 +137,7 @@ export function MealForm({ initialValues, timeZone, timeHint, onSubmit }: MealFo
             type="text"
             inputMode="decimal"
             autoComplete="off"
+            readOnly={estimate.isPending}
             error={errors.carbs?.message}
             {...nutritionRegister('carbs')}
           />
@@ -143,6 +146,7 @@ export function MealForm({ initialValues, timeZone, timeHint, onSubmit }: MealFo
             type="text"
             inputMode="decimal"
             autoComplete="off"
+            readOnly={estimate.isPending}
             error={errors.protein?.message}
             {...nutritionRegister('protein')}
           />
@@ -151,6 +155,7 @@ export function MealForm({ initialValues, timeZone, timeHint, onSubmit }: MealFo
             type="text"
             inputMode="decimal"
             autoComplete="off"
+            readOnly={estimate.isPending}
             error={errors.fat?.message}
             {...nutritionRegister('fat')}
           />
@@ -159,6 +164,7 @@ export function MealForm({ initialValues, timeZone, timeHint, onSubmit }: MealFo
             type="text"
             inputMode="numeric"
             autoComplete="off"
+            readOnly={estimate.isPending}
             error={errors.kcal?.message}
             {...nutritionRegister('kcal')}
           />

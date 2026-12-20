@@ -5,10 +5,20 @@ import { handle, LIMITS, OUTPUT_SCHEMA } from './estimate.ts';
 
 const item = { name: 'Rice', grams: 150.04, carbs_g: 40.04, protein_g: 4, fat_g: 0.5, kcal: 180.6 };
 
-function post(body: unknown) {
+/** An unsigned JWT with these claims (the platform verifies signatures before the handler runs). */
+function jwt(claims: object) {
+  const part = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  return `${part({ alg: 'ES256', typ: 'JWT' })}.${part(claims)}.signature`;
+}
+const USER_TOKEN = jwt({ sub: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', role: 'authenticated' });
+
+function post(body: unknown, token: string | null = USER_TOKEN) {
   return new Request('http://localhost/estimate-meal', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token === null ? {} : { Authorization: `Bearer ${token}` }),
+    },
     body: typeof body === 'string' ? body : JSON.stringify(body),
   });
 }
@@ -29,6 +39,19 @@ describe('estimate-meal handle', () => {
     const res = await handle(new Request('http://localhost/', { method: 'GET' }), ok({}));
     expect(res.status).toBe(405);
     expect(res.headers.get('Access-Control-Allow-Origin')).toBe('*');
+  });
+
+  it.each([
+    ['no Authorization header', null],
+    ['the anon JWT', jwt({ role: 'anon' })],
+    ['a publishable key', 'sb_publishable_abc'],
+    ['a user token without a subject', jwt({ role: 'authenticated' })],
+    ['a malformed token', 'a.%%%.c'],
+  ])('returns 401 without calling the model for %s', async (_name, token) => {
+    const deps = ok({ items: [item] });
+    const res = await handle(post({ description: 'rice' }, token), deps);
+    expect(res.status).toBe(401);
+    expect(deps.callModel).not.toHaveBeenCalled();
   });
 
   it.each([

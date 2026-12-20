@@ -242,6 +242,20 @@ describe('MealForm nutrition', () => {
     expect(saved()).toMatchObject({ protein_g: 25, nutrition_source: 'manual' });
   });
 
+  it('keeps the four fields read-only while estimating', async () => {
+    let finish: (value: unknown) => void = () => {};
+    mocks.invoke.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const user = await setup();
+    await user.click(screen.getByRole('button', { name: 'Estimate nutrition' }));
+    expect(await screen.findByRole('button', { name: 'Estimating…' })).toBeInTheDocument();
+    for (const label of ['Carbs (g)', 'Protein (g)', 'Fat (g)', 'Calories (kcal)']) {
+      expect(screen.getByLabelText(label)).toHaveAttribute('readonly');
+    }
+    finish({ data: { items: [], totals }, error: null });
+    await screen.findByRole('button', { name: 'Estimate again' });
+    expect(screen.getByLabelText('Carbs (g)')).not.toHaveAttribute('readonly');
+  });
+
   it('saves manual when filled by hand, with the other values null', async () => {
     const user = await setup();
     await user.type(screen.getByLabelText('Carbs (g)'), '30,5');

@@ -86,6 +86,26 @@ function json(status: number, body: unknown): Response {
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
+/**
+ * True when the bearer token belongs to a signed-in user. The platform's verify_jwt check has
+ * already verified the signature, but it also accepts the project's anon JWT, so the claims are
+ * checked here: only an `authenticated` user with a subject may spend model calls.
+ */
+export function isSignedInUser(req: Request): boolean {
+  const token = /^Bearer (.+)$/.exec(req.headers.get('Authorization') ?? '')?.[1];
+  const payload = token?.split('.')[1];
+  if (!payload) return false;
+  try {
+    const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+    const claims: unknown = JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')));
+    return z
+      .object({ role: z.literal('authenticated'), sub: z.string().min(1) })
+      .safeParse(claims).success;
+  } catch {
+    return false;
+  }
+}
+
 export interface Deps {
   callModel: (description: string) => Promise<unknown>;
 }
@@ -93,6 +113,7 @@ export interface Deps {
 export async function handle(req: Request, deps: Deps): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS });
   if (req.method !== 'POST') return json(405, { error: 'Method not allowed' });
+  if (!isSignedInUser(req)) return json(401, { error: 'Sign in to estimate meals' });
 
   let description: string;
   try {
