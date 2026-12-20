@@ -245,6 +245,19 @@ describe('DashboardPage', () => {
       expect(lastRange()).toEqual(reportRange('2026-12-15', '2026-12-17', zone));
     });
 
+    it('defaults Period to the week ending today even after the page stays open overnight', async () => {
+      const user = userEvent.setup();
+      renderRoutes(routes, '/');
+      await screen.findByText('No readings yet');
+      vi.setSystemTime(new Date(2026, 11, 18, 9, 0, 0));
+      // useNow re-reads the clock when the window regains focus.
+      fireEvent(window, new Event('focus'));
+      await user.selectOptions(select(), 'Period');
+
+      expect(screen.getByLabelText('From')).toHaveValue('2026-12-12');
+      expect(screen.getByLabelText('To')).toHaveValue('2026-12-18');
+    });
+
     it('shows an error and fetches nothing for an invalid range', async () => {
       const user = userEvent.setup();
       renderRoutes(routes, '/');

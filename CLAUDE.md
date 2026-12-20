@@ -15,7 +15,7 @@ npm run lint                # ESLint
 npm run typecheck           # tsc -b --noEmit
 npm test                    # Vitest once
 npx vitest run src/features/dashboard/chart.test.ts   # single file
-npx vitest run -t "lists today oldest first"          # single test by name
+npx vitest run -t "lists the period oldest first"     # single test by name
 npm run build               # tsc -b && vite build
 
 npx supabase start          # local stack (Docker); applies migrations + supabase/seed.sql

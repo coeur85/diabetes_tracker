@@ -29,7 +29,7 @@ const ROLLING_TITLES: Record<Exclude<PeriodOption, 'custom'>, string> = {
   '1w': 'Last week',
 };
 
-/** Each fetch is capped at 500 rows per type, so a custom range stays within about a month. */
+/** Longest custom range: beyond about a month the chart's points and day labels get too dense to read. */
 export const MAX_CUSTOM_DAYS = 31;
 
 const HOUR_MS = 3_600_000;

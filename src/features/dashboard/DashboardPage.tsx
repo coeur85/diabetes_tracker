@@ -37,7 +37,9 @@ export default function DashboardPage() {
   const today = zonedDateParts(now.toISOString(), timeZone).date;
   // Not remembered: every visit starts on the default period.
   const [option, setOption] = useState<PeriodOption>(DEFAULT_PERIOD);
-  const [custom, setCustom] = useState<CustomRange>(() => defaultCustomRange(today));
+  // Null until the dates are edited, so the default range follows "today" if the page stays open overnight.
+  const [edited, setEdited] = useState<CustomRange | null>(null);
+  const custom = edited ?? defaultCustomRange(today);
   const isCustom = option === 'custom';
   const errors = isCustom ? validateCustomRange(custom, today) : {};
   const period = resolvePeriod(option, custom, now, timeZone);
@@ -136,14 +138,14 @@ export default function DashboardPage() {
             type="date"
             value={custom.from}
             error={errors.from}
-            onChange={(event) => setCustom({ ...custom, from: event.target.value })}
+            onChange={(event) => setEdited({ ...custom, from: event.target.value })}
           />
           <Field
             label="To"
             type="date"
             value={custom.to}
             error={errors.to}
-            onChange={(event) => setCustom({ ...custom, to: event.target.value })}
+            onChange={(event) => setEdited({ ...custom, to: event.target.value })}
           />
         </div>
       ) : null}

@@ -108,22 +108,24 @@ export function ActivitySpine({
   groupByDay: boolean;
   today: string;
 }) {
-  if (!groupByDay) return <Spine items={items} />;
-
-  const groups: { key: string; items: ActivityItem[] }[] = [];
+  const groups: { date: string; items: ActivityItem[] }[] = [];
   for (const item of items) {
-    const key = zonedDateParts(item.occurred_at, item.time_zone).date;
+    const date = zonedDateParts(item.occurred_at, item.time_zone).date;
     const last = groups.at(-1);
-    if (last && last.key === key) last.items.push(item);
-    else groups.push({ key, items: [item] });
+    if (last && last.date === date) last.items.push(item);
+    else groups.push({ date, items: [item] });
   }
+  // Entries recorded in different zones can fall on different dates even within one local day.
+  if (!groupByDay && groups.length < 2) return <Spine items={items} />;
 
   return (
     <div className="flex flex-col gap-4">
       {groups.map((group) => {
-        const heading = dayHeading(group.key, today);
+        const heading = dayHeading(group.date, today);
+        // After travel a date can come round again, so key each run by its first entry too.
+        const first = group.items[0];
         return (
-          <section key={group.key} aria-label={heading}>
+          <section key={`${group.date}-${first?.kind}-${first?.id}`} aria-label={heading}>
             <h3 className="text-[17px] font-bold">{heading}</h3>
             <Spine items={group.items} />
           </section>
