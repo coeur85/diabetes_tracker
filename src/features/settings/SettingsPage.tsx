@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { getSupabase } from '../../lib/supabase';
+import { clearSelection } from '../dashboard/usePeriodSelection';
 import { toUserMessage } from '../../lib/errors';
 import { useSettings, useUpdateGlucoseUnit, type GlucoseUnit } from './useSettings';
 
@@ -28,6 +29,7 @@ export default function SettingsPage() {
       await getSupabase().auth.signOut({ scope: 'local' });
     } finally {
       queryClient.clear();
+      clearSelection();
       await navigate('/login', { replace: true });
     }
   };

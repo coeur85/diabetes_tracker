@@ -65,7 +65,9 @@ npm run test:e2e            # Playwright smoke; needs local Supabase running
   that drives both the glucose chart (`chart.ts` holds the pure scale/tick/geometry helpers;
   `GlucoseChart.tsx` renders SVG with tappable points) and the log (`ActivityLog.tsx` /
   `ActivitySpine.tsx`, chronological, earliest first, day headings when the window spans days).
-  Latest reading/injection and the add tiles are hidden when Period is selected.
+  Latest reading/injection and the add tiles are hidden when Period is selected. The choice is
+  kept in sessionStorage (`usePeriodSelection.ts`; option and dates only) until the app is closed
+  or the user logs out; a saved range that no longer validates falls back to the default range.
 - `src/components/ui/`: shared form controls, lists, dialogs, toast, icons. Record-type colours
   come from Tailwind tokens in `src/index.css` (glucose / insulin / meal).
 - `src/lib/`: `supabase.ts` (lazy client), `limits.ts` (**single source of validation limits,
@@ -100,3 +102,17 @@ npm run test:e2e            # Playwright smoke; needs local Supabase running
   simplicity.
 - Original workflow: Opus plans and reviews; Sonnet subagents write code; commit and push after
   each change set.
+- **Before opening a PR (and before pushing fixes to one), run the CodeRabbit CLI locally**:
+  `coderabbit review --agent --base <target> -c CLAUDE.md`, where `<target>` is the PR's base
+  branch (`main`, or `production` for a release PR). With no scope flag it reviews committed
+  and uncommitted changes together (`--committed` / `--uncommitted` each cover only part of the
+  branch); add `--include-untracked` for new files not yet added to Git. Fix its valid findings
+  first: the hosted review allows about one run per hour, and each extra round costs that wait.
+  On Windows it lives at `%LOCALAPPDATA%\Programs\coderabbit\coderabbit.exe` (alias `cr`);
+  install/sign-in docs at `https://docs.coderabbit.ai/cli`. If it can't run or isn't signed in,
+  say so before opening the PR rather than skipping silently.
+- **After opening a PR into `main`, wait for CodeRabbit's automatic review.** Comment
+  `@coderabbitai review` only when no review starts, or when it ends without approving or
+  requesting changes; if a failed review says the commit was already reviewed, use
+  `@coderabbitai full review`. CodeRabbit approves the PR; address its findings with new commits
+  and request a review again until it approves. Don't merge the PR yourself.
