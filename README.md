@@ -208,8 +208,10 @@ One-time setup:
    template (or a minimal one with Account -> Workers Scripts: Edit).
 4. **GitHub environment.** Settings -> Environments -> `production`:
    - Secrets: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `CLOUDFLARE_API_TOKEN`,
-     `CLOUDFLARE_ACCOUNT_ID`, `OPENROUTER_API_KEY` (the deploy copies it into the Edge Function's
-     Supabase secrets).
+     `CLOUDFLARE_ACCOUNT_ID`.
+   - Optional secret `OPENROUTER_API_KEY`, for the meal nutrition estimate. The deploy copies it
+     into the Edge Function's Supabase secrets. Without it everything else deploys and works, and
+     tapping Estimate nutrition shows an error.
    - Variables: `SUPABASE_PROJECT_REF`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`
      (the last two are public by design).
    - Optionally restrict the environment to the `production` branch and add required reviewers.

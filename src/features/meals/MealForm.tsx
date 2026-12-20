@@ -23,7 +23,8 @@ interface MealFormProps {
   /** Zone the date and time are entered in: the device zone for new meals, the record's zone when editing. */
   timeZone: string;
   timeHint?: string;
-  onSubmit: (values: MealFormValues) => Promise<void>;
+  /** Also gets the values the form started with (later refetches of the record don't change them). */
+  onSubmit: (values: MealFormValues, loaded: MealFormValues) => Promise<void>;
 }
 
 export function MealForm({ initialValues, timeZone, timeHint, onSubmit }: MealFormProps) {
@@ -41,6 +42,7 @@ export function MealForm({ initialValues, timeZone, timeHint, onSubmit }: MealFo
   const toast = useToast();
   const estimate = useEstimateNutrition();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [loaded] = useState(initialValues);
   // The trimmed description the current estimate was made for (null when there is none).
   const [estimatedFor, setEstimatedFor] = useState<string | null>(
     initialValues.nutritionSource === 'estimated' ? initialValues.description.trim() : null,
@@ -89,7 +91,7 @@ export function MealForm({ initialValues, timeZone, timeHint, onSubmit }: MealFo
     if (estimate.isPending) return;
     setServerError(null);
     try {
-      await onSubmit(values);
+      await onSubmit(values, loaded);
     } catch (error) {
       setServerError(toUserMessage(error));
     }

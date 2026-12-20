@@ -1,4 +1,5 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { focusManager } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 import { combineDateTime, currentTimeZone } from '../../lib/datetime';
 import { renderRoutes } from '../../test-utils';
@@ -144,6 +145,26 @@ describe('MealEditPage', () => {
       description: 'Apple',
     });
     expect(await screen.findByText('Meal updated')).toBeInTheDocument();
+  });
+
+  it('does not null out nutrition that a refetch brought in after the form loaded', async () => {
+    const user = userEvent.setup();
+    mocks.getMeal.mockResolvedValue(record);
+    mocks.updateMeal.mockResolvedValue(record);
+    renderRoutes(routes, '/meals/m1');
+    expect(await screen.findByLabelText('Carbs (g)')).toHaveValue('');
+    // Another session saved carbs meanwhile; a window refocus refetches the record.
+    mocks.getMeal.mockResolvedValue({ ...record, carbs_g: 30, nutrition_source: 'manual' });
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await waitFor(() => expect(mocks.getMeal).toHaveBeenCalledTimes(2));
+    await user.click(screen.getByRole('button', { name: 'Save meal' }));
+    await waitFor(() => expect(mocks.updateMeal).toHaveBeenCalledTimes(1));
+    expect(mocks.updateMeal.mock.calls[0]![1]).not.toHaveProperty('carbs_g');
+    expect(mocks.updateMeal.mock.calls[0]![1]).not.toHaveProperty('nutrition_source');
+    focusManager.setFocused(undefined);
   });
 
   it('sends nutrition on edit only when it was changed', async () => {

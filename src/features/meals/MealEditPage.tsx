@@ -51,8 +51,12 @@ export default function MealEditPage() {
     const record = meal.data;
     // Show and keep the record's own zone, not the device's.
     const timeZone = record.time_zone;
-    const save = async (values: MealFormValues) => {
-      await update.mutateAsync(keepUntouchedNutrition(toMealInput(values, timeZone), record));
+    // Nutrition is compared with what the form loaded, not the latest fetch of the record, so a
+    // background refetch can't make an untouched field look edited (or an edit look untouched).
+    const save = async (values: MealFormValues, loaded: MealFormValues) => {
+      await update.mutateAsync(
+        keepUntouchedNutrition(toMealInput(values, timeZone), toMealInput(loaded, timeZone)),
+      );
       toast.show('Meal updated');
       void navigate(from);
     };
