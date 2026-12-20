@@ -15,7 +15,7 @@ async function logIn(page: Page) {
   await page.getByLabel('Email').fill(EMAIL);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Log in' }).click();
-  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Last', exact: true })).toBeVisible();
 }
 
 /** On a record's edit page: delete it through the confirm dialog. */

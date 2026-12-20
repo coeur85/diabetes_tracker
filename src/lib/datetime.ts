@@ -93,3 +93,19 @@ export function formatRelative(iso: string, now: Date, timeZone: string, locale?
   if (thenDay === yesterday) return `Yesterday ${formatTimeInZone(iso, timeZone, locale)}`;
   return new Intl.DateTimeFormat(locale, { timeZone, dateStyle: 'medium' }).format(new Date(iso));
 }
+
+/** The calendar date `days` after (or, if negative, before) a YYYY-MM-DD date. */
+export function shiftDate(date: string, days: number): string {
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Whether `value` is a real calendar date in YYYY-MM-DD form. */
+export function isValidDate(value: string): boolean {
+  if (!DATE_RE.test(value)) return false;
+  const [y, m, d] = value.split('-').map(Number) as [number, number, number];
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+}

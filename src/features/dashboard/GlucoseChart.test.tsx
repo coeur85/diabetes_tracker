@@ -2,8 +2,8 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { formatInZone } from '../../lib/datetime';
 import { renderRoutes } from '../../test-utils';
-import { chartFetchRange } from './chart';
 import { GlucoseChart } from './GlucoseChart';
+import { resolvePeriod, rollingFetchRange, type PeriodOption } from './period';
 
 const mocks = vi.hoisted(() => ({ fetchGlucoseInRange: vi.fn() }));
 vi.mock('./api', () => mocks);
@@ -23,8 +23,12 @@ const reading = (id: string, h: number, value: number, unit = 'mg/dL', timeZone 
   unit,
 });
 
-function renderChart() {
-  return renderRoutes([{ path: '/', element: <GlucoseChart now={NOW} /> }], '/');
+const CUSTOM = { from: '2026-01-01', to: '2026-01-07' };
+
+function renderChart(option: PeriodOption = '36h', custom = CUSTOM, now = NOW) {
+  const period = resolvePeriod(option, custom, now, zone);
+  if (!period) throw new Error('invalid period');
+  return renderRoutes([{ path: '/', element: <GlucoseChart period={period} /> }], '/');
 }
 
 beforeEach(() => {
@@ -43,10 +47,33 @@ describe('GlucoseChart', () => {
     const chart = await screen.findByRole('group', {
       name: /^Glucose, last 36 hours: 2 readings in mg\/dL, lowest 98, highest 142, latest 142 at /,
     });
-    expect(mocks.fetchGlucoseInRange).toHaveBeenCalledWith(chartFetchRange(NOW));
+    expect(mocks.fetchGlucoseInRange).toHaveBeenCalledWith(rollingFetchRange(36, NOW));
     expect(within(chart).getAllByRole('button')).toHaveLength(2);
     expect(screen.getByText('Last 36 hours · mg/dL')).toBeInTheDocument();
     expect(screen.getByText('1 reading in mmol/L not shown')).toBeInTheDocument();
+  });
+
+  it('titles the chart with the selected period and fetches its range', async () => {
+    renderChart('1w');
+    expect(await screen.findByText('Last week · mg/dL')).toBeInTheDocument();
+    expect(mocks.fetchGlucoseInRange).toHaveBeenCalledWith(rollingFetchRange(168, NOW));
+    expect(
+      screen.getByRole('group', { name: 'Glucose, last week: no readings in mg/dL' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Now')).toBeInTheDocument();
+  });
+
+  it('shows the dates of a custom range, fetches those days, and has no "Now" label', async () => {
+    mocks.fetchGlucoseInRange.mockResolvedValue([
+      reading('before', 24 * 30, 300),
+      { ...reading('in', 0, 120), occurred_at: '2026-01-03T10:00:00.000Z' },
+    ]);
+    renderChart('custom', CUSTOM, new Date('2026-01-10T12:00:00Z'));
+    const chart = await screen.findByRole('group', { name: /^Glucose, .*: 1 reading in mg\/dL/ });
+    expect(within(chart).getAllByRole('button')).toHaveLength(1);
+    expect(mocks.fetchGlucoseInRange).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Now')).not.toBeInTheDocument();
+    expect(screen.getByText(/ – .* · mg\/dL$/)).toBeInTheDocument();
   });
 
   it('shows the value, date and time of a tapped point, and hides it on a second tap', async () => {
@@ -83,7 +110,7 @@ describe('GlucoseChart', () => {
   it('shows a placeholder when there are no readings in the window', async () => {
     mocks.fetchGlucoseInRange.mockResolvedValue([reading('old', 37, 100)]);
     renderChart();
-    expect(await screen.findByText('No readings in the last 36 hours')).toBeInTheDocument();
+    expect(await screen.findByText('No readings in this period')).toBeInTheDocument();
     expect(
       screen.getByRole('group', { name: 'Glucose, last 36 hours: no readings in mg/dL' }),
     ).toBeInTheDocument();
@@ -95,6 +122,6 @@ describe('GlucoseChart', () => {
     mocks.fetchGlucoseInRange.mockRejectedValueOnce(new Error('boom'));
     renderChart();
     await user.click(await screen.findByRole('button', { name: 'Try again' }));
-    expect(await screen.findByText('No readings in the last 36 hours')).toBeInTheDocument();
+    expect(await screen.findByText('No readings in this period')).toBeInTheDocument();
   });
 });

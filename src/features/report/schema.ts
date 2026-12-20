@@ -1,16 +1,8 @@
 import { z } from 'zod';
+import { isValidDate } from '../../lib/datetime';
 import { EARLIEST_DATE } from '../../lib/limits';
 
 export const NO_TYPE_MESSAGE = 'Choose at least one type';
-
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-function isValidDate(value: string): boolean {
-  if (!DATE_RE.test(value)) return false;
-  const [y, m, d] = value.split('-').map(Number) as [number, number, number];
-  const date = new Date(Date.UTC(y, m - 1, d));
-  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
-}
 
 /** `today` is the device's current local date (YYYY-MM-DD). */
 export function reportSchema(today: string) {
