@@ -98,7 +98,8 @@ npm run test:e2e            # Playwright smoke; needs local Supabase running
 - Original workflow: Opus plans and reviews; Sonnet subagents write code; commit and push after
   each change set.
 - **Before opening a PR (and before pushing fixes to one), run the CodeRabbit CLI locally**:
-  `coderabbit review --agent --base main -c CLAUDE.md`. With no scope flag it reviews committed
+  `coderabbit review --agent --base <target> -c CLAUDE.md`, where `<target>` is the PR's base
+  branch (`main`, or `production` for a release PR). With no scope flag it reviews committed
   and uncommitted changes together (`--committed` / `--uncommitted` each cover only part of the
   branch); add `--include-untracked` for new files not yet added to Git. Fix its valid findings
   first: the hosted review allows about one run per hour, and each extra round costs that wait.
