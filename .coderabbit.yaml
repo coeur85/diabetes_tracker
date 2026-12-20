@@ -1,6 +1,6 @@
 # CodeRabbit configuration.
-# PRs into `main` are reviewed automatically; commenting `@coderabbitai review` starts another
-# review (e.g. after pushing fixes) or one on any other PR.
+# PRs into `main` are reviewed automatically unless they are drafts; commenting
+# `@coderabbitai review` starts another review (e.g. after pushing fixes) or one on any other PR.
 # Intended merge gate (pending: needs the `main` ruleset to require one approving review and
 # auto-merge to be allowed in the repository settings): CodeRabbit's approval lets auto-merge go ahead.
 reviews:
