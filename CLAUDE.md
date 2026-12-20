@@ -111,8 +111,8 @@ npm run test:e2e            # Playwright smoke; needs local Supabase running
   On Windows it lives at `%LOCALAPPDATA%\Programs\coderabbit\coderabbit.exe` (alias `cr`);
   install/sign-in docs at `https://docs.coderabbit.ai/cli`. If it can't run or isn't signed in,
   say so before opening the PR rather than skipping silently.
-- **After opening a PR into `main`, wait for CodeRabbit's automatic review.** Comment
-  `@coderabbitai review` only when no review starts, or when it ends without approving or
-  requesting changes; if a failed review says the commit was already reviewed, use
-  `@coderabbitai full review`. CodeRabbit approves the PR; address its findings with new commits
+- **After opening a PR into `main`, comment `@coderabbitai review` straight away.** CodeRabbit
+  skips automatic reviews on this repository (it has fewer than 10 stars), so a review only runs
+  when requested. Request it again when a review ends without approving or requesting changes;
+  if a failed review says the commit was already reviewed, use `@coderabbitai full review`. CodeRabbit approves the PR; address its findings with new commits
   and request a review again until it approves. Don't merge the PR yourself.
