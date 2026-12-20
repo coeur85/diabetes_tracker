@@ -66,7 +66,8 @@ npm run test:e2e            # Playwright smoke; needs local Supabase running
   `GlucoseChart.tsx` renders SVG with tappable points) and the log (`ActivityLog.tsx` /
   `ActivitySpine.tsx`, chronological, earliest first, day headings when the window spans days).
   Latest reading/injection and the add tiles are hidden when Period is selected. The choice is
-  kept in sessionStorage (`usePeriodSelection.ts`; option and dates only) until the app is closed.
+  kept in sessionStorage (`usePeriodSelection.ts`; option and dates only) until the app is closed
+  or the user logs out; a saved range that no longer validates falls back to the default range.
 - `src/components/ui/`: shared form controls, lists, dialogs, toast, icons. Record-type colours
   come from Tailwind tokens in `src/index.css` (glucose / insulin / meal).
 - `src/lib/`: `supabase.ts` (lazy client), `limits.ts` (**single source of validation limits,
