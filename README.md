@@ -99,8 +99,9 @@ There is no hosted staging.
 5. `npm run dev`
 
 To try the meal nutrition estimate locally, copy `supabase/functions/.env.example` to
-`supabase/functions/.env`, set `OPENROUTER_API_KEY`, and restart `npx supabase start` (or run
-`npx supabase functions serve estimate-meal --env-file supabase/functions/.env`). The file is
+`supabase/functions/.env`, set `OPENROUTER_API_KEY`, then run `npx supabase stop` and
+`npx supabase start` (a `start` on a running stack does not reload the key), or run
+`npx supabase functions serve estimate-meal --env-file supabase/functions/.env`. The file is
 git-ignored. The model is the `MODEL` constant in `supabase/functions/estimate-meal/openrouter.ts`.
 Tests never call a model; they use a fake one.
 
@@ -236,8 +237,9 @@ users. To stop all calls to OpenRouter, delete the function
 (`npx supabase functions delete estimate-meal --project-ref <ref>`), remove its stored key
 (`npx supabase secrets unset OPENROUTER_API_KEY --project-ref <ref>`), or revoke the key in
 OpenRouter.
-The next deploy from `production` redeploys the function, and its secret if `OPENROUTER_API_KEY`
-is set in GitHub.
+A later deploy restores them only from a revision whose `deploy.yml` deploys the function (and
+sets the secret only if `OPENROUTER_API_KEY` is set in GitHub); a rollback to a revision from
+before this feature never restores the function.
 
 ## Data safety caveats
 
