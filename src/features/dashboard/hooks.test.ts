@@ -14,6 +14,11 @@ const m = (id: string, at: string) => ({
   time_zone: 'UTC',
   category: 'lunch' as const,
   description: 'Rice',
+  carbs_g: null,
+  protein_g: null,
+  fat_g: null,
+  kcal: null,
+  nutrition_source: null,
 });
 
 describe('mergeActivity', () => {

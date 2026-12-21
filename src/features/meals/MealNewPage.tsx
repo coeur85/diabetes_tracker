@@ -16,7 +16,16 @@ export default function MealNewPage() {
   const [timeZone] = useState(currentTimeZone);
   const [initialValues] = useState<MealFormValues>(() => {
     const now = zonedDateParts(new Date().toISOString(), timeZone);
-    return { category: guessMealCategory(now.time), description: '', ...now };
+    return {
+      category: guessMealCategory(now.time),
+      description: '',
+      carbs: '',
+      protein: '',
+      fat: '',
+      kcal: '',
+      nutritionSource: null,
+      ...now,
+    };
   });
   const from = safeReturnPath(params.get('from'), '/meals');
 

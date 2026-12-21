@@ -8,7 +8,6 @@ import {
   wrapShaped,
 } from './arabic';
 import {
-  REPORT_NOTE,
   buildDayGroups,
   buildSummaryCards,
   daysInRange,
@@ -16,6 +15,8 @@ import {
   formatRangeLabel,
   formatRangeWithDays,
   includedTypes,
+  reportHasNutrition,
+  reportNote,
   type DayGroup,
   type LogEntry,
   type ReportData,
@@ -61,6 +62,17 @@ const CONTENT_W = PAGE_W - 2 * MARGIN_X;
 const TIME_COL_W = 20;
 const GLUCOSE_COL_W = 40;
 const INSULIN_COL_W = 26;
+// With the nutrition columns, the narrower columns give the meals column room.
+const NUTRITION_TIME_COL_W = 16;
+const NUTRITION_GLUCOSE_COL_W = 36;
+const NUTRITION_INSULIN_COL_W = 24;
+const NUTRITION_COLUMNS = [
+  { key: 'carbs', label: 'Carbs g', width: 15 },
+  { key: 'protein', label: 'Prot g', width: 15 },
+  { key: 'fat', label: 'Fat g', width: 12 },
+  { key: 'kcal', label: 'Kcal', width: 13 },
+] as const;
+type NutritionKey = (typeof NUTRITION_COLUMNS)[number]['key'];
 const CELL_PAD_X = 2.8;
 const CELL_PAD_Y = 1.5;
 const DAY_BAR_H = 7;
@@ -149,25 +161,40 @@ function drawSummary(doc: Doc, cards: SummaryCard[], y: number): number {
 }
 
 interface ColumnSpec {
-  type: 'time' | ReportType;
+  type: 'time' | 'nutrition' | ReportType;
   label: string;
   width: number;
+  /** Set on nutrition columns. */
+  nutrition?: NutritionKey;
 }
 
-function columnsFor(types: ReportTypes): ColumnSpec[] {
+function columnsFor(types: ReportTypes, withNutrition: boolean): ColumnSpec[] {
   const shown = includedTypes(types);
-  const rest = CONTENT_W - TIME_COL_W;
+  const timeW = withNutrition ? NUTRITION_TIME_COL_W : TIME_COL_W;
+  const nutritionW = withNutrition ? NUTRITION_COLUMNS.reduce((sum, c) => sum + c.width, 0) : 0;
+  const rest = CONTENT_W - timeW - nutritionW;
   // With meals shown, glucose and insulin get narrow fixed columns and meals take the rest (as in the
   // approved design); otherwise the remaining columns share the width.
   const fixed: Partial<Record<ReportType, number>> = types.meals
-    ? { glucose: GLUCOSE_COL_W, insulin: INSULIN_COL_W }
+    ? {
+        glucose: withNutrition ? NUTRITION_GLUCOSE_COL_W : GLUCOSE_COL_W,
+        insulin: withNutrition ? NUTRITION_INSULIN_COL_W : INSULIN_COL_W,
+      }
     : {};
   const fixedTotal = shown.reduce((sum, t) => sum + (fixed[t] ?? 0), 0);
   const flexible = shown.filter((t) => fixed[t] === undefined).length;
   const flexW = (rest - fixedTotal) / Math.max(flexible, 1);
   return [
-    { type: 'time', label: 'Time', width: TIME_COL_W },
+    { type: 'time', label: 'Time', width: timeW },
     ...shown.map((t) => ({ type: t, label: TYPE_LABEL[t], width: fixed[t] ?? flexW })),
+    ...(withNutrition
+      ? NUTRITION_COLUMNS.map((c) => ({
+          type: 'nutrition' as const,
+          label: c.label,
+          width: c.width,
+          nutrition: c.key,
+        }))
+      : []),
   ];
 }
 
@@ -186,6 +213,18 @@ function cellFor(
         font(doc, 'normal', 9.5, MUTED);
         doc.text(entry.time, x, y, { baseline: 'top' });
       },
+    };
+  }
+  if (column.type === 'nutrition' && column.nutrition) {
+    const text = entry.meal?.nutrition?.[column.nutrition] ?? '';
+    return {
+      lines: [text || ' '],
+      draw: text
+        ? (x, y) => {
+            font(doc, 'normal', 9, INK);
+            doc.text(text, x, y, { baseline: 'top' });
+          }
+        : null,
     };
   }
   if (column.type === 'glucose' && entry.glucose) {
@@ -315,7 +354,9 @@ async function drawDay(doc: Doc, day: DayGroup, columns: ColumnSpec[], y: number
       if (data.section === 'head') {
         const column = columns[data.column.index];
         data.cell.styles.textColor =
-          column && column.type !== 'time' ? TYPE_COLOR[column.type] : MUTED;
+          column && column.type !== 'time'
+            ? TYPE_COLOR[column.type === 'nutrition' ? 'meals' : column.type]
+            : MUTED;
       }
     },
     willDrawCell: (data) => {
@@ -376,13 +417,13 @@ export async function buildReportPdf(data: ReportData, options: ReportPdfOptions
   doc.text('Daily log', MARGIN_X, y, { baseline: 'top' });
   y += 8;
 
-  const columns = columnsFor(options.types);
+  const columns = columnsFor(options.types, reportHasNutrition(data, options.types));
   for (const day of buildDayGroups(data, options.types)) {
     y = await drawDay(doc, day, columns, y);
   }
 
   font(doc, 'normal', 8.5, MUTED);
-  const note = doc.splitTextToSize(REPORT_NOTE, CONTENT_W) as string[];
+  const note = doc.splitTextToSize(reportNote(data, options.types), CONTENT_W) as string[];
   if (y + note.length * 3.8 > PAGE_H - MARGIN_BOTTOM) {
     doc.addPage();
     y = MARGIN_TOP;

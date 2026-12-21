@@ -1,7 +1,7 @@
 /**
  * Single source of the validation limits. These mirror the database
- * (glucose_value_range, insulin_injections_units_range, the meals description check and the
- * occurred_at trigger).
+ * (glucose_value_range, insulin_injections_units_range, the meals description and nutrition
+ * checks and the occurred_at trigger).
  */
 export const MG_DL_MIN = 10;
 export const MG_DL_MAX = 1000;
@@ -26,3 +26,9 @@ export const PAGE_SIZE = 30;
 /** Whole insulin units per injection. Mirrors insulin_injections_units_range. */
 export const INSULIN_UNITS_MIN = 1;
 export const INSULIN_UNITS_MAX = 100;
+
+/** Meal nutrition, in grams (stored to one decimal place) and whole kcal. Mirrors meals_*_range. */
+export const NUTRITION_GRAMS_MIN = 0;
+export const NUTRITION_GRAMS_MAX = 1000;
+export const KCAL_MIN = 0;
+export const KCAL_MAX = 10000;

@@ -3,7 +3,7 @@ import type { GlucoseReading } from '../glucose/api';
 import { glucoseValueText, type GlucoseUnit } from '../glucose/schema';
 import type { InsulinInjection } from '../insulin/api';
 import type { Meal } from '../meals/api';
-import { MEAL_CATEGORIES, MEAL_CATEGORY_LABELS, mealItems } from '../meals/schema';
+import { MEAL_CATEGORIES, MEAL_CATEGORY_LABELS, hasNutrition, mealItems } from '../meals/schema';
 import { mergeActivity, type ActivityItem } from '../dashboard/hooks';
 
 export type ReportType = 'glucose' | 'insulin' | 'meals';
@@ -21,6 +21,8 @@ export interface ReportData {
   meals: Meal[];
 }
 
+/** Non-breaking space (keeps a label and its value on one line in the PDF). */
+const NBSP = ' ';
 const MS_PER_DAY = 86_400_000;
 const MONTHS = [
   'January',
@@ -188,10 +190,61 @@ export function summarizeInsulin(
   };
 }
 
+/**
+ * Marks an AI-estimated nutrition value. A plain "~" rather than "≈": the PDF uses standard Helvetica,
+ * which has no glyph for "≈".
+ */
+export const ESTIMATE_MARK = '~';
+
+type NutritionMeal = Pick<Meal, 'carbs_g' | 'protein_g' | 'fat_g' | 'kcal' | 'nutrition_source'>;
+
+/** "45", "12.5": at most one decimal, no trailing ".0". */
+function formatNumber(value: number): string {
+  return String(Math.round(value * 10) / 10);
+}
+
+function formatKcal(value: number): string {
+  return Math.round(value).toLocaleString('en-US');
+}
+
 export interface MealsSummary {
   count: number;
   /** e.g. "Breakfast 7 · Lunch 7", in category order, non-zero only. */
   categories: string;
+  /** Period totals over the meals that have each value; null when no meal has nutrition. */
+  nutrition: {
+    /** "Carbs 320 g · Protein 140 g · Fat 90 g · 5,200 kcal"; estimated totals carry the mark. */
+    totals: string;
+    /** Meals with at least one nutrition value. */
+    mealsWithNutrition: number;
+    /** Any contributing value was estimated. */
+    estimated: boolean;
+  } | null;
+}
+
+function summarizeNutrition(meals: readonly Meal[]): MealsSummary['nutrition'] {
+  const withNutrition = meals.filter(hasNutrition);
+  if (withNutrition.length === 0) return null;
+  const estimated = withNutrition.some((m) => m.nutrition_source === 'estimated');
+  const mark = estimated ? ESTIMATE_MARK : '';
+  const total = (pick: (m: Meal) => number | null): number | null => {
+    const values = meals.map(pick).filter((v): v is number => v !== null);
+    return values.length > 0 ? values.reduce((a, b) => a + b, 0) : null;
+  };
+  const carbs = total((m) => m.carbs_g);
+  const protein = total((m) => m.protein_g);
+  const fat = total((m) => m.fat_g);
+  const kcal = total((m) => m.kcal);
+  const parts = [
+    carbs !== null ? `Carbs ${mark}${formatNumber(carbs)} g` : null,
+    protein !== null ? `Protein ${mark}${formatNumber(protein)} g` : null,
+    fat !== null ? `Fat ${mark}${formatNumber(fat)} g` : null,
+    kcal !== null ? `${mark}${formatKcal(kcal)} kcal` : null,
+  ]
+    .filter((p): p is string => p !== null)
+    // Non-breaking spaces keep each label with its value when the card wraps the line.
+    .map((p) => p.replaceAll(' ', NBSP));
+  return { totals: parts.join(' · '), mealsWithNutrition: withNutrition.length, estimated };
 }
 
 export function summarizeMeals(meals: readonly Meal[]): MealsSummary {
@@ -201,7 +254,7 @@ export function summarizeMeals(meals: readonly Meal[]): MealsSummary {
     .filter(([, n]) => n > 0)
     .map(([label, n]) => `${label} ${n}`)
     .join(' · ');
-  return { count: meals.length, categories };
+  return { count: meals.length, categories, nutrition: summarizeNutrition(meals) };
 }
 
 /** Lines of text for each summary card. */
@@ -255,12 +308,19 @@ export function buildSummaryCards(
   }
   if (types.meals) {
     const m = summarizeMeals(data.meals);
+    const lines = m.categories ? [m.categories] : [];
+    if (m.nutrition) {
+      lines.push(m.nutrition.totals);
+      if (m.nutrition.mealsWithNutrition < m.count) {
+        lines.push(`Nutrition from ${m.nutrition.mealsWithNutrition} of ${m.count} meals`);
+      }
+    }
     cards.push({
       type: 'meals',
       title: 'Meals',
       big: String(m.count),
       bigLabel: m.count === 1 ? 'meal' : 'meals',
-      lines: m.categories ? [m.categories] : [],
+      lines,
     });
   }
   return cards;
@@ -276,7 +336,31 @@ export interface LogEntry {
   glucose?: { value: string; unit: GlucoseUnit; low: boolean };
   /** "7 units", "1 unit" or "—". */
   insulin?: string;
-  meal?: { category: string; items: string };
+  meal?: { category: string; items: string; nutrition?: MealNutrition };
+}
+
+/** Formatted nutrition values for one meal; null when not set. Estimated values carry ESTIMATE_MARK. */
+export interface MealNutrition {
+  carbs: string | null;
+  protein: string | null;
+  fat: string | null;
+  kcal: string | null;
+  estimated: boolean;
+}
+
+function mealNutrition(meal: NutritionMeal): MealNutrition | undefined {
+  if (!hasNutrition(meal)) return undefined;
+  const estimated = meal.nutrition_source === 'estimated';
+  const mark = estimated ? ESTIMATE_MARK : '';
+  const fmt = (v: number | null, format: (n: number) => string) =>
+    v === null ? null : `${mark}${format(v)}`;
+  return {
+    carbs: fmt(meal.carbs_g, formatNumber),
+    protein: fmt(meal.protein_g, formatNumber),
+    fat: fmt(meal.fat_g, formatNumber),
+    kcal: fmt(meal.kcal, (n) => String(Math.round(n))),
+    estimated,
+  };
 }
 
 export interface DayGroup {
@@ -286,6 +370,11 @@ export interface DayGroup {
   /** e.g. "4 readings · 24 units · 4 meals" */
   counts: string;
   entries: LogEntry[];
+}
+
+function nutritionProp(meal: NutritionMeal): { nutrition?: MealNutrition } {
+  const nutrition = mealNutrition(meal);
+  return nutrition ? { nutrition } : {};
 }
 
 function toEntry(item: ActivityItem): { date: string; entry: LogEntry } {
@@ -323,6 +412,7 @@ function toEntry(item: ActivityItem): { date: string; entry: LogEntry } {
           meal: {
             category: MEAL_CATEGORY_LABELS[item.category],
             items: mealItems(item.description).join(', '),
+            ...nutritionProp(item),
           },
         },
       };
@@ -377,5 +467,29 @@ export function hasRecords(data: ReportData, types: ReportTypes): boolean {
   );
 }
 
+/** True when the report shows meals and at least one has a nutrition value. */
+export function reportHasNutrition(data: ReportData, types: ReportTypes): boolean {
+  return types.meals && data.meals.some(hasNutrition);
+}
+
+/** True when the report shows any AI-estimated nutrition value. */
+export function reportHasEstimates(data: ReportData, types: ReportTypes): boolean {
+  return (
+    types.meals && data.meals.some((m) => hasNutrition(m) && m.nutrition_source === 'estimated')
+  );
+}
+
+export const ESTIMATE_NOTE = `${ESTIMATE_MARK} marks nutrition estimated by AI from the meal description.`;
+/** Shown whenever nutrition appears: unmarked values were edited by hand, which may have kept estimated numbers. */
+export const NUTRITION_NOTE =
+  'Unmarked nutrition was entered or edited by hand and may still include AI estimates. Check nutrition before using it for insulin doses.';
+
 export const REPORT_NOTE =
   'Times are shown in the time zone each entry was recorded in. Glucose values are shown in the unit they were recorded in and are never converted.';
+
+/** The note under the daily log: the advisory appears whenever the report shows nutrition. */
+export function reportNote(data: ReportData, types: ReportTypes): string {
+  if (!reportHasNutrition(data, types)) return REPORT_NOTE;
+  const estimates = reportHasEstimates(data, types) ? `${ESTIMATE_NOTE} ` : '';
+  return `${REPORT_NOTE} ${estimates}${NUTRITION_NOTE}`;
+}

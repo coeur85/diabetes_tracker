@@ -33,7 +33,7 @@ export default defineConfig({
     }),
   ],
   test: {
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'supabase/functions/**/*.test.ts'],
     // Same dummy values as CI, so an unmocked request never reaches a real Supabase from .env.local.
     env: {
       VITE_SUPABASE_URL: 'https://example.supabase.co',

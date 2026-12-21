@@ -154,3 +154,116 @@ test('log in, track glucose, insulin and a meal, then log out', async ({ page })
   await page.goto('/');
   await expect(page).toHaveURL(/\/login$/);
 });
+
+// The estimate-meal Edge Function is stubbed, so CI never calls Claude and does not need the
+// Supabase edge runtime.
+test('estimate meal nutrition, edit it by hand, and see it in the meals list', async ({ page }) => {
+  const NUTRI_MANUAL = 'E2E nutrition manual pancakes';
+  const NUTRI_ESTIMATED = 'E2E nutrition estimated waffles';
+  const CORS = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  };
+  const totals = { carbs_g: 47, protein_g: 23, fat_g: 13, kcal: 531 };
+  const requestBodies: string[] = [];
+
+  await page.route('**/functions/v1/estimate-meal', async (route) => {
+    const request = route.request();
+    if (request.method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: CORS });
+      return;
+    }
+    requestBodies.push(request.postData() ?? '');
+    await route.fulfill({
+      status: 200,
+      headers: { ...CORS, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        items: [{ name: 'stub', carbs_g: 47, protein_g: 23, fat_g: 13, kcal: 531 }],
+        totals,
+      }),
+    });
+  });
+
+  await logIn(page);
+  const main = page.getByRole('main');
+  const row = (description: string) => main.getByRole('link', { name: new RegExp(description) });
+
+  async function openMeals() {
+    await page.goto('/meals');
+    await expect(page.getByRole('heading', { name: 'Meals', exact: true })).toBeVisible();
+    // Wait for the list to finish loading before counting rows.
+    await expect(
+      main
+        .getByRole('link', { name: / at / })
+        .first()
+        .or(page.getByText(/No meals yet/)),
+    ).toBeVisible();
+  }
+
+  async function addMeal(description: string) {
+    await page.goto('/meals/new');
+    await page.getByLabel('What did you eat?').fill(description);
+    await page.getByRole('button', { name: 'Estimate nutrition' }).click();
+    await expect(page.getByLabel('Carbs (g)')).toHaveValue('47');
+    await expect(page.getByLabel('Protein (g)')).toHaveValue('23');
+    await expect(page.getByLabel('Fat (g)')).toHaveValue('13');
+    await expect(page.getByLabel('Calories (kcal)')).toHaveValue('531');
+    await expect(page.getByRole('button', { name: 'Estimate again' })).toBeVisible();
+  }
+
+  // Removes rows left behind by an earlier failed run, then (at the end) the ones created here.
+  // Every page of the list is loaded before counting, so older leftovers are found too.
+  async function purge() {
+    const mine = row('E2E nutrition ');
+    const showEarlier = main.getByRole('button', { name: 'Show earlier' });
+    for (;;) {
+      await openMeals();
+      while (await showEarlier.isVisible()) {
+        // The list first shows cached pages, then refetches them; the button can vanish once the
+        // refetch finds no further page, so a click that finds nothing just re-checks.
+        await showEarlier.click({ timeout: 2_000 }).catch(() => {});
+        await expect(main.getByRole('button', { name: 'Loading…' })).toHaveCount(0);
+      }
+      if ((await mine.count()) === 0) return;
+      await mine.first().click();
+      await deleteRecord(page, 'Delete meal', 'Meal deleted');
+      await expect(page).toHaveURL(/\/meals$/);
+    }
+  }
+
+  await purge();
+
+  // Estimate, then change one value by hand: the meal becomes manual (no "≈").
+  await addMeal(NUTRI_MANUAL);
+  expect(requestBodies).toHaveLength(1);
+  expect(requestBodies[0]).toContain(NUTRI_MANUAL);
+  await page.getByLabel('Carbs (g)').fill('48');
+  await page.getByRole('button', { name: 'Save meal' }).click();
+  await expect(page).toHaveURL(/\/meals$/);
+  const manual = row(NUTRI_MANUAL);
+  await expect(manual).toBeVisible();
+  await expect(manual).toHaveAccessibleName(/carbs 48 g, protein 23 g, fat 13 g, 531 kcal/);
+  await expect(manual).not.toHaveAccessibleName(/estimated/);
+  await expect(manual.getByText('48 g', { exact: true })).toBeVisible();
+  await expect(manual.getByText('531 kcal', { exact: true })).toBeVisible();
+  await expect(manual.getByText(/≈/)).toHaveCount(0);
+
+  // Saved straight after estimating: the values are marked as estimated.
+  await addMeal(NUTRI_ESTIMATED);
+  expect(requestBodies).toHaveLength(2);
+  expect(requestBodies[1]).toContain(NUTRI_ESTIMATED);
+  await page.getByRole('button', { name: 'Save meal' }).click();
+  await expect(page).toHaveURL(/\/meals$/);
+  const estimated = row(NUTRI_ESTIMATED);
+  await expect(estimated).toBeVisible();
+  await expect(estimated).toHaveAccessibleName(
+    /estimated carbs 47 g, protein 23 g, fat 13 g, 531 kcal/,
+  );
+  await expect(estimated.getByText('≈47 g', { exact: true })).toBeVisible();
+  await expect(estimated.getByText('≈531 kcal', { exact: true })).toBeVisible();
+
+  // Clean up what this test created.
+  await purge();
+  await expect(row('E2E nutrition ')).toHaveCount(0);
+});

@@ -44,6 +44,30 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      - name: Set Edge Function secrets
+        # From the production environment's GitHub secrets. Written to a temporary env file so the
+        # key never appears on a command line. The key is optional: without it the rest of the app
+        # still deploys, and the function keeps whatever key an earlier deploy stored (none on a
+        # fresh install, where the estimate shows its error message).
+        run: |
+          if [ -z "$OPENROUTER_API_KEY" ]; then
+            echo "::warning::OPENROUTER_API_KEY is not set on the production GitHub environment. This run left the Edge Function secret unchanged: a key stored by an earlier deploy stays active. To disable estimates, run supabase secrets unset OPENROUTER_API_KEY or revoke the key in OpenRouter."
+            exit 0
+          fi
+          env_file="$RUNNER_TEMP/functions.env"
+          printf 'OPENROUTER_API_KEY=%s\n' "$OPENROUTER_API_KEY" > "$env_file"
+          supabase secrets set --env-file "$env_file" --project-ref "$SUPABASE_PROJECT_REF"
+          rm -f "$env_file"
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      - name: Deploy Edge Functions
+        # --use-api bundles server-side, so no Docker is needed.
+        run: supabase functions deploy estimate-meal --use-api --project-ref "$SUPABASE_PROJECT_REF"
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
       - name: Check build variables
         run: |
           if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_PUBLISHABLE_KEY" ]; then

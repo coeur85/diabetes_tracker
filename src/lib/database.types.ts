@@ -78,32 +78,47 @@ export type Database = {
       };
       meals: {
         Row: {
+          carbs_g: number | null;
           category: Database['public']['Enums']['meal_category'];
           created_at: string;
           description: string;
+          fat_g: number | null;
           id: string;
+          kcal: number | null;
+          nutrition_source: Database['public']['Enums']['nutrition_source'] | null;
           occurred_at: string;
+          protein_g: number | null;
           time_zone: string;
           updated_at: string;
           user_id: string;
         };
         ComputedFields: never;
         Insert: {
+          carbs_g?: number | null;
           category: Database['public']['Enums']['meal_category'];
           created_at?: string;
           description: string;
+          fat_g?: number | null;
           id?: string;
+          kcal?: number | null;
+          nutrition_source?: Database['public']['Enums']['nutrition_source'] | null;
           occurred_at: string;
+          protein_g?: number | null;
           time_zone: string;
           updated_at?: string;
           user_id?: string;
         };
         Update: {
+          carbs_g?: number | null;
           category?: Database['public']['Enums']['meal_category'];
           created_at?: string;
           description?: string;
+          fat_g?: number | null;
           id?: string;
+          kcal?: number | null;
+          nutrition_source?: Database['public']['Enums']['nutrition_source'] | null;
           occurred_at?: string;
+          protein_g?: number | null;
           time_zone?: string;
           updated_at?: string;
           user_id?: string;
@@ -142,6 +157,7 @@ export type Database = {
     Enums: {
       glucose_unit: 'mg/dL' | 'mmol/L';
       meal_category: 'breakfast' | 'lunch' | 'dinner' | 'snack' | 'fourth_meal';
+      nutrition_source: 'estimated' | 'manual';
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -265,6 +281,7 @@ export const Constants = {
     Enums: {
       glucose_unit: ['mg/dL', 'mmol/L'],
       meal_category: ['breakfast', 'lunch', 'dinner', 'snack', 'fourth_meal'],
+      nutrition_source: ['estimated', 'manual'],
     },
   },
 } as const;
