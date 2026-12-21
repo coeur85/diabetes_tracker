@@ -47,10 +47,11 @@ jobs:
       - name: Set Edge Function secrets
         # From the production environment's GitHub secrets. Written to a temporary env file so the
         # key never appears on a command line. The key is optional: without it the rest of the app
-        # still deploys and the nutrition estimate shows its error message.
+        # still deploys, and the function keeps whatever key an earlier deploy stored (none on a
+        # fresh install, where the estimate shows its error message).
         run: |
           if [ -z "$OPENROUTER_API_KEY" ]; then
-            echo "::warning::OPENROUTER_API_KEY is not set on the production environment; meal nutrition estimates will fail until it is."
+            echo "::warning::OPENROUTER_API_KEY is not set on the production GitHub environment. This run left the Edge Function secret unchanged: a key stored by an earlier deploy stays active. To disable estimates, run supabase secrets unset OPENROUTER_API_KEY or revoke the key in OpenRouter."
             exit 0
           fi
           env_file="$RUNNER_TEMP/functions.env"

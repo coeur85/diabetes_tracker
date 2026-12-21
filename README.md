@@ -210,8 +210,9 @@ One-time setup:
    - Secrets: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `CLOUDFLARE_API_TOKEN`,
      `CLOUDFLARE_ACCOUNT_ID`.
    - Optional secret `OPENROUTER_API_KEY`, for the meal nutrition estimate. The deploy copies it
-     into the Edge Function's Supabase secrets. Without it everything else deploys and works, and
-     tapping Estimate nutrition shows an error.
+     into the Edge Function's Supabase secrets. Without it everything else deploys and works; on a
+     fresh install tapping Estimate nutrition shows an error. Removing the GitHub secret later does
+     not remove the stored copy (see Rollback for how to disable estimates).
    - Variables: `SUPABASE_PROJECT_REF`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`
      (the last two are public by design).
    - Optionally restrict the environment to the `production` branch and add required reviewers.
@@ -232,8 +233,11 @@ forward-only; to undo one, write a new migration.
 
 A Worker rollback does not touch the `estimate-meal` Edge Function: it stays callable by signed-in
 users. To stop all calls to OpenRouter, delete the function
-(`npx supabase functions delete estimate-meal --project-ref <ref>`) or revoke the key in OpenRouter.
-The next deploy from `production` redeploys the function and its secret.
+(`npx supabase functions delete estimate-meal --project-ref <ref>`), remove its stored key
+(`npx supabase secrets unset OPENROUTER_API_KEY --project-ref <ref>`), or revoke the key in
+OpenRouter.
+The next deploy from `production` redeploys the function, and its secret if `OPENROUTER_API_KEY`
+is set in GitHub.
 
 ## Data safety caveats
 
