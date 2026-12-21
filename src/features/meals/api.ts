@@ -2,14 +2,24 @@ import { getSupabase } from '../../lib/supabase';
 import { cursorFilter, toPage, type Cursor, type Page } from '../../lib/keyset';
 import { PAGE_SIZE } from '../../lib/limits';
 import type { Tables } from '../../lib/database.types';
-import type { MealInput } from './schema';
+import type { MealInput, MealUpdate } from './schema';
 
 export type Meal = Pick<
   Tables<'meals'>,
-  'id' | 'occurred_at' | 'time_zone' | 'category' | 'description'
+  | 'id'
+  | 'occurred_at'
+  | 'time_zone'
+  | 'category'
+  | 'description'
+  | 'carbs_g'
+  | 'protein_g'
+  | 'fat_g'
+  | 'kcal'
+  | 'nutrition_source'
 >;
 
-const COLUMNS = 'id, occurred_at, time_zone, category, description';
+const COLUMNS =
+  'id, occurred_at, time_zone, category, description, carbs_g, protein_g, fat_g, kcal, nutrition_source';
 
 export async function listMeals(cursor: Cursor | null): Promise<Page<Meal>> {
   let query = getSupabase()
@@ -41,7 +51,7 @@ export async function createMeal(input: MealInput): Promise<Meal> {
   return data;
 }
 
-export async function updateMeal(id: string, input: MealInput): Promise<Meal> {
+export async function updateMeal(id: string, input: MealUpdate): Promise<Meal> {
   const { data, error } = await getSupabase()
     .from('meals')
     .update(input)

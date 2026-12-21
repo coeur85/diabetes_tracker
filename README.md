@@ -5,7 +5,9 @@ and see how they relate over the day.
 
 It is a free, private, single-user web app that you install on your phone's home screen (a PWA).
 It runs on free tiers only: your data lives in your own Supabase database and the app is hosted
-on your own Cloudflare account. Nobody else can read your records.
+on your own Cloudflare account. Nobody else can read your records. The one exception is the
+optional meal nutrition estimate: tapping it sends that meal's description (only the text, never
+other records) to an AI model through OpenRouter.
 
 > This app is a personal logbook, not a medical device. It does not give dosing advice. Talk to
 > your care team about your treatment.
@@ -32,6 +34,9 @@ _Screenshots use made-up sample data._
   history.
 - **Private by design:** only your account can read your data (Postgres Row Level Security). The
   app stores no records on the phone, and sign-ups are off so nobody else can create an account.
+- **Nutrition estimate (optional):** tap a button on the meal form to estimate carbs, protein, fat
+  and calories. Only the meal's description is sent, through OpenRouter, to providers with zero data
+  retention. The numbers are estimates: check them before using them for insulin doses.
 
 ## Use it with your own accounts
 
@@ -92,6 +97,13 @@ There is no hosted staging.
    `VITE_SUPABASE_PUBLISHABLE_KEY` to the `PUBLISHABLE_KEY` from `npx supabase status -o env`
    (public by design; never use the service-role key).
 5. `npm run dev`
+
+To try the meal nutrition estimate locally, copy `supabase/functions/.env.example` to
+`supabase/functions/.env`, set `OPENROUTER_API_KEY`, then run `npx supabase stop` and
+`npx supabase start` (a `start` on a running stack does not reload the key), or run
+`npx supabase functions serve estimate-meal --env-file supabase/functions/.env`. The file is
+git-ignored. The model is the `MODEL` constant in `supabase/functions/estimate-meal/openrouter.ts`.
+Tests never call a model; they use a fake one.
 
 The seeded local user `e2e@example.test` can log in locally; see `supabase/seed.sql` for the
 password. Do not point local development at production.
@@ -183,8 +195,8 @@ itself, so a half-filled form is not lost. Regenerate icons from `public/icon.sv
 
 The existing Supabase project (`yyathgbjzwpibprfcivo`) is production. `.github/workflows/deploy.yml`
 runs on every push to `production`: it reuses the CI workflow, then applies `supabase/migrations`
-(never the seed) and deploys the Worker with `wrangler deploy`. Migrations run before the Worker
-deploys, so each migration must be backward-compatible with the app version currently deployed.
+(never the seed), sets the Edge Function secret from GitHub and deploys the `estimate-meal` Edge
+Function, then deploys the Worker with `wrangler deploy`. Migrations run before the Worker deploys, so each migration must be backward-compatible with the app version currently deployed.
 
 One-time setup:
 
@@ -198,6 +210,10 @@ One-time setup:
 4. **GitHub environment.** Settings -> Environments -> `production`:
    - Secrets: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `CLOUDFLARE_API_TOKEN`,
      `CLOUDFLARE_ACCOUNT_ID`.
+   - Optional secret `OPENROUTER_API_KEY`, for the meal nutrition estimate. The deploy copies it
+     into the Edge Function's Supabase secrets. Without it everything else deploys and works; on a
+     fresh install tapping Estimate nutrition shows an error. Removing the GitHub secret later does
+     not remove the stored copy (see Rollback for how to disable estimates).
    - Variables: `SUPABASE_PROJECT_REF`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`
      (the last two are public by design).
    - Optionally restrict the environment to the `production` branch and add required reviewers.
@@ -215,6 +231,15 @@ Password reset: Supabase dashboard -> Authentication -> Users.
 
 Rollback: revert the change on the `production` branch to redeploy the previous app. Migrations are
 forward-only; to undo one, write a new migration.
+
+A Worker rollback does not touch the `estimate-meal` Edge Function: it stays callable by signed-in
+users. To stop all calls to OpenRouter, delete the function
+(`npx supabase functions delete estimate-meal --project-ref <ref>`), remove its stored key
+(`npx supabase secrets unset OPENROUTER_API_KEY --project-ref <ref>`), or revoke the key in
+OpenRouter.
+A later deploy restores them only from a revision whose `deploy.yml` deploys the function (and
+sets the secret only if `OPENROUTER_API_KEY` is set in GitHub); a rollback to a revision from
+before this feature never restores the function.
 
 ## Data safety caveats
 

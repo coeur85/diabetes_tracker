@@ -15,6 +15,32 @@ function renderSpine(items: ActivityItem[], groupByDay: boolean) {
   );
 }
 
+describe('ActivitySpine meal nutrition', () => {
+  it('shows nutrition values and adds them to the entry label', () => {
+    renderSpine(
+      [
+        {
+          kind: 'meal',
+          id: 'm',
+          occurred_at: '2026-12-17T08:00:00Z',
+          time_zone: 'UTC',
+          category: 'breakfast',
+          description: 'Oats',
+          carbs_g: 45,
+          protein_g: null,
+          fat_g: null,
+          kcal: 300,
+          nutrition_source: 'manual',
+        },
+      ],
+      false,
+    );
+    expect(screen.getByText('45 g')).toBeInTheDocument();
+    expect(screen.getByText('300 kcal')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Oats, carbs 45 g, 300 kcal at/ })).toBeInTheDocument();
+  });
+});
+
 describe('ActivitySpine', () => {
   it('shows no headings for a single day when not grouping', () => {
     renderSpine(

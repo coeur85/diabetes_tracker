@@ -1,15 +1,18 @@
 import { MealCategoryIcon } from './MealCategoryIcon';
+import { MealNutrition, type MealNutritionValues } from './MealNutrition';
 import { MEAL_CATEGORY_LABELS, mealItems, type MealCategory } from './schema';
 
-/** Category label with its icon on the first line, then one food item per line. */
+/** Category label with its icon on the first line, then one food item per line, then any nutrition. */
 export function MealSummary({
   category,
   description,
   itemsClassName = '',
+  nutrition,
 }: {
   category: MealCategory;
   description: string;
   itemsClassName?: string;
+  nutrition?: MealNutritionValues;
 }) {
   return (
     <span className="block min-w-0">
@@ -25,6 +28,11 @@ export function MealSummary({
           {item}
         </span>
       ))}
+      {nutrition ? (
+        <span className="mt-1 block">
+          <MealNutrition meal={nutrition} />
+        </span>
+      ) : null}
     </span>
   );
 }

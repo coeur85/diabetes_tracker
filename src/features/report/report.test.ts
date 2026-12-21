@@ -11,6 +11,12 @@ import {
   hasRecords,
   isLowGlucose,
   reportFileName,
+  reportHasEstimates,
+  reportHasNutrition,
+  ESTIMATE_NOTE,
+  NUTRITION_NOTE,
+  reportNote,
+  REPORT_NOTE,
   reportRange,
   summarizeGlucose,
   summarizeInsulin,
@@ -57,6 +63,11 @@ const meal = (
   time_zone: tz,
   category,
   description,
+  carbs_g: null,
+  protein_g: null,
+  fat_g: null,
+  kcal: null,
+  nutrition_source: null,
 });
 
 describe('ranges', () => {
@@ -159,7 +170,11 @@ describe('insulin and meals', () => {
       meal('c', 'snack', 'x'),
       meal('d', 'fourth_meal', 'x'),
     ]);
-    expect(s).toEqual({ count: 4, categories: 'Breakfast 1 · Snack 2 · Fourth meal 1' });
+    expect(s).toEqual({
+      count: 4,
+      categories: 'Breakfast 1 · Snack 2 · Fourth meal 1',
+      nutrition: null,
+    });
   });
 });
 
@@ -259,5 +274,78 @@ describe('hasRecords', () => {
     const data: ReportData = { glucose: [g('a', 100)], insulin: [], meals: [] };
     expect(hasRecords(data, all)).toBe(true);
     expect(hasRecords(data, { glucose: false, insulin: true, meals: true })).toBe(false);
+  });
+});
+
+describe('nutrition', () => {
+  const withN = (
+    id: string,
+    n: Partial<Pick<Meal, 'carbs_g' | 'protein_g' | 'fat_g' | 'kcal'>>,
+    source: Meal['nutrition_source'],
+    at = '2026-12-01T10:00:00Z',
+  ): Meal => ({ ...meal(id, 'lunch', 'Rice', at), ...n, nutrition_source: source });
+  const est = withN('e', { carbs_g: 45, protein_g: 12.5, fat_g: null, kcal: 520 }, 'estimated');
+  const man = withN('m', { carbs_g: 30.5, kcal: 1000 }, 'manual', '2026-12-01T12:00:00Z');
+  const none = meal('n', 'snack', 'Tea', '2026-12-01T14:00:00Z');
+  const only = (meals: Meal[]): ReportData => ({ glucose: [], insulin: [], meals });
+  const mealsOnly: ReportTypes = { glucose: false, insulin: false, meals: true };
+
+  it('formats entry nutrition, marking estimated values, and omits it when absent', () => {
+    const [d] = buildDayGroups(only([est, man, none]), mealsOnly);
+    expect(d?.entries[0]?.meal?.nutrition).toEqual({
+      carbs: '~45',
+      protein: '~12.5',
+      fat: null,
+      kcal: '~520',
+      estimated: true,
+    });
+    expect(d?.entries[1]?.meal?.nutrition).toEqual({
+      carbs: '30.5',
+      protein: null,
+      fat: null,
+      kcal: '1000',
+      estimated: false,
+    });
+    expect(d?.entries[2]?.meal).toEqual({ category: 'Snack', items: 'Tea' });
+  });
+
+  it('adds period totals and partial coverage to the meals card', () => {
+    const card = buildSummaryCards(only([est, man, none]), mealsOnly, 1)[0];
+    expect(card?.lines).toEqual([
+      'Lunch 2 · Snack 1',
+      'Carbs ~75.5 g · Protein ~12.5 g · ~1,520 kcal',
+      'Nutrition from 2 of 3 meals',
+    ]);
+  });
+
+  it('has no estimate mark when every value is manual, and no coverage line when complete', () => {
+    const card = buildSummaryCards(only([man]), mealsOnly, 1)[0];
+    expect(card?.lines).toEqual(['Lunch 1', 'Carbs 30.5 g · 1,000 kcal']);
+  });
+
+  it('leaves the card unchanged without nutrition', () => {
+    const card = buildSummaryCards(only([none]), mealsOnly, 1)[0];
+    expect(card?.lines).toEqual(['Snack 1']);
+    expect(summarizeMeals([none]).nutrition).toBeNull();
+  });
+
+  it('reports nutrition and estimates only for ticked meals', () => {
+    expect(reportHasNutrition(only([none]), mealsOnly)).toBe(false);
+    expect(reportHasNutrition(only([man]), mealsOnly)).toBe(true);
+    expect(reportHasNutrition(only([man]), { ...mealsOnly, meals: false })).toBe(false);
+    expect(reportHasEstimates(only([man]), mealsOnly)).toBe(false);
+    expect(reportHasEstimates(only([est]), mealsOnly)).toBe(true);
+    expect(ESTIMATE_NOTE).toContain('estimated by AI');
+    expect(REPORT_NOTE).not.toContain('AI');
+  });
+
+  it('adds the insulin-dose advisory whenever nutrition is shown, not only with estimates', () => {
+    expect(reportNote(only([none]), mealsOnly)).toBe(REPORT_NOTE);
+    expect(reportNote(only([man]), mealsOnly)).toBe(`${REPORT_NOTE} ${NUTRITION_NOTE}`);
+    expect(reportNote(only([est, man]), mealsOnly)).toBe(
+      `${REPORT_NOTE} ${ESTIMATE_NOTE} ${NUTRITION_NOTE}`,
+    );
+    expect(reportNote(only([est]), { ...mealsOnly, meals: false })).toBe(REPORT_NOTE);
+    expect(NUTRITION_NOTE).toContain('insulin doses');
   });
 });

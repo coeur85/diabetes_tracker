@@ -15,7 +15,7 @@ import { toUserMessage } from '../../lib/errors';
 import { safeReturnPath } from '../../lib/navigation';
 import { useDeleteMeal, useMeal, useUpdateMeal } from './hooks';
 import { MealForm } from './MealForm';
-import { toMealInput, type MealFormValues } from './schema';
+import { keepUntouchedNutrition, nutritionText, toMealInput, type MealFormValues } from './schema';
 
 export default function MealEditPage() {
   const { id = '' } = useParams();
@@ -51,8 +51,12 @@ export default function MealEditPage() {
     const record = meal.data;
     // Show and keep the record's own zone, not the device's.
     const timeZone = record.time_zone;
-    const save = async (values: MealFormValues) => {
-      await update.mutateAsync(toMealInput(values, timeZone));
+    // Nutrition is compared with what the form loaded, not the latest fetch of the record, so a
+    // background refetch can't make an untouched field look edited (or an edit look untouched).
+    const save = async (values: MealFormValues, loaded: MealFormValues) => {
+      await update.mutateAsync(
+        keepUntouchedNutrition(toMealInput(values, timeZone), toMealInput(loaded, timeZone)),
+      );
       toast.show('Meal updated');
       void navigate(from);
     };
@@ -74,6 +78,11 @@ export default function MealEditPage() {
           initialValues={{
             category: record.category,
             description: record.description,
+            carbs: nutritionText(record.carbs_g),
+            protein: nutritionText(record.protein_g),
+            fat: nutritionText(record.fat_g),
+            kcal: nutritionText(record.kcal),
+            nutritionSource: record.nutrition_source,
             ...zonedDateParts(record.occurred_at, timeZone),
           }}
           timeZone={timeZone}

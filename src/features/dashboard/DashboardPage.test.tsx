@@ -163,6 +163,11 @@ describe('DashboardPage', () => {
         time_zone: zone,
         category: 'breakfast',
         description: 'Eggs\n  Apple \n\nToast',
+        carbs_g: null,
+        protein_g: null,
+        fat_g: null,
+        kcal: null,
+        nutrition_source: null,
       },
     ]);
     renderRoutes(routes, '/');

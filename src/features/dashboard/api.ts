@@ -7,7 +7,8 @@ import type { Meal } from '../meals/api';
 
 const GLUCOSE_COLUMNS = 'id, occurred_at, time_zone, value, unit';
 const INSULIN_COLUMNS = 'id, occurred_at, time_zone, units';
-const MEAL_COLUMNS = 'id, occurred_at, time_zone, category, description';
+const MEAL_COLUMNS =
+  'id, occurred_at, time_zone, category, description, carbs_g, protein_g, fat_g, kcal, nutrition_source';
 
 export interface DayRange {
   /** Inclusive UTC ISO start. */
