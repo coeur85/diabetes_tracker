@@ -30,8 +30,9 @@ const NOW = new Date(2026, 11, 17, 12, 0, 0);
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(NOW);
-  // The period choice is remembered in sessionStorage; each test starts from the default.
+  // The period choice is remembered in browser storage; each test starts from the default.
   sessionStorage.clear();
+  localStorage.clear();
   Object.values(mocks).forEach((m) => m.mockReset());
   mocks.fetchLatestGlucose.mockResolvedValue(null);
   mocks.fetchLatestInsulin.mockResolvedValue(null);
@@ -108,7 +109,7 @@ describe('DashboardPage', () => {
     await screen.findByText('No readings yet');
   });
 
-  it('lists the period oldest first on the spine, with links and a count line', async () => {
+  it('lists the period newest first on the spine, with links and a count line', async () => {
     mocks.fetchGlucoseInRange.mockResolvedValue([
       { id: 'g1', occurred_at: ago(10), time_zone: zone, value: 142, unit: 'mg/dL' },
       { id: 'g2', occurred_at: ago(50), time_zone: zone, value: 98, unit: 'mg/dL' },
@@ -132,17 +133,17 @@ describe('DashboardPage', () => {
     expect(within(list).getAllByRole('listitem')).toHaveLength(4);
     const links = within(list).getAllByRole('link');
     expect(links.map((l) => l.getAttribute('href'))).toEqual([
-      '/glucose/g2?from=/',
-      '/insulin/i1?from=/',
-      '/meals/m1?from=/',
       '/glucose/g1?from=/',
+      '/meals/m1?from=/',
+      '/insulin/i1?from=/',
+      '/glucose/g2?from=/',
     ]);
-    expect(links[0]?.getAttribute('aria-label')).toMatch(/^98 mg\/dL at /);
-    expect(links[1]).toHaveTextContent('Insulin · 1 unit');
-    expect(links[1]?.getAttribute('aria-label')).toMatch(/^Insulin 1 unit at /);
-    expect(links[2]).toHaveTextContent('Breakfast');
-    expect(links[2]).toHaveTextContent('Oats');
-    expect(links[3]?.getAttribute('aria-label')).toMatch(/^142 mg\/dL at /);
+    expect(links[3]?.getAttribute('aria-label')).toMatch(/^98 mg\/dL at /);
+    expect(links[2]).toHaveTextContent('Insulin · 1 unit');
+    expect(links[2]?.getAttribute('aria-label')).toMatch(/^Insulin 1 unit at /);
+    expect(links[1]).toHaveTextContent('Breakfast');
+    expect(links[1]).toHaveTextContent('Oats');
+    expect(links[0]?.getAttribute('aria-label')).toMatch(/^142 mg\/dL at /);
     expect(screen.getByText('1 meal · 2 readings · 1 injection')).toBeInTheDocument();
   });
 
@@ -330,7 +331,7 @@ describe('DashboardPage', () => {
       await screen.findAllByRole('list');
       // 36 hours back from noon: g3 (60 h) is outside, g2 is yesterday, g1 today.
       const headings = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
-      expect(headings).toEqual(['Yesterday', 'Today']);
+      expect(headings).toEqual(['Today', 'Yesterday']);
 
       await user.selectOptions(select(), 'Period');
       fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-12-17' } });

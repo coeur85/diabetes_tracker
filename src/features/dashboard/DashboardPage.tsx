@@ -33,7 +33,7 @@ export default function DashboardPage() {
   const injection = useLatestInjection();
   const timeZone = currentTimeZone();
   const today = zonedDateParts(now.toISOString(), timeZone).date;
-  // Remembered until the app is closed, so opening an entry and coming back keeps the period.
+  // Remembered when opening an entry and coming back, and (except a custom range) when the app is reopened.
   const { option, setOption, edited, setEdited } = usePeriodSelection();
   // Null until the dates are edited, so the default range follows "today" if the page stays open overnight.
   const custom = edited ?? defaultCustomRange(today);

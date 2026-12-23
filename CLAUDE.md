@@ -16,7 +16,7 @@ npm run lint                # ESLint
 npm run typecheck           # tsc -b --noEmit
 npm test                    # Vitest once
 npx vitest run src/features/dashboard/chart.test.ts   # single file
-npx vitest run -t "lists the period oldest first"     # single test by name
+npx vitest run -t "lists the period newest first"     # single test by name
 npm run build               # tsc -b && vite build
 
 npx supabase start          # local stack (Docker); applies migrations + supabase/seed.sql
@@ -65,10 +65,11 @@ npm run test:e2e            # Playwright smoke; needs local Supabase running
   1 week / Period = From–To dates, max 31 days; `period.ts` resolves it to display + fetch ranges)
   that drives both the glucose chart (`chart.ts` holds the pure scale/tick/geometry helpers;
   `GlucoseChart.tsx` renders SVG with tappable points) and the log (`ActivityLog.tsx` /
-  `ActivitySpine.tsx`, chronological, earliest first, day headings when the window spans days).
+  `ActivitySpine.tsx`, newest first, day headings when the window spans days).
   Latest reading/injection and the add tiles are hidden when Period is selected. The choice is
-  kept in sessionStorage (`usePeriodSelection.ts`; option and dates only) until the app is closed
-  or the user logs out; a saved range that no longer validates falls back to the default range.
+  kept in sessionStorage (`usePeriodSelection.ts`; option and dates only) until the app is closed;
+  the last option other than Period is also kept in localStorage, so reopening the app restores it.
+  Logging out clears both. A saved range that no longer validates falls back to the default range.
 - `supabase/functions/estimate-meal/`: Edge Function (Deno) that estimates meal nutrition through
   OpenRouter. `estimate.ts` is pure and runtime-agnostic (CORS, signed-in-user check, validation,
   prompt, totals; limits mirror `src/lib/limits.ts`); `openrouter.ts` makes the model call (the
