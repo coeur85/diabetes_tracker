@@ -128,6 +128,7 @@ export type Database = {
       user_settings: {
         Row: {
           created_at: string;
+          dashboard_period: Database['public']['Enums']['dashboard_period'] | null;
           glucose_unit: Database['public']['Enums']['glucose_unit'];
           updated_at: string;
           user_id: string;
@@ -135,12 +136,14 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           created_at?: string;
+          dashboard_period?: Database['public']['Enums']['dashboard_period'] | null;
           glucose_unit?: Database['public']['Enums']['glucose_unit'];
           updated_at?: string;
           user_id?: string;
         };
         Update: {
           created_at?: string;
+          dashboard_period?: Database['public']['Enums']['dashboard_period'] | null;
           glucose_unit?: Database['public']['Enums']['glucose_unit'];
           updated_at?: string;
           user_id?: string;
@@ -155,6 +158,7 @@ export type Database = {
       [_ in never]: never;
     };
     Enums: {
+      dashboard_period: '24h' | '36h' | '2d' | '1w';
       glucose_unit: 'mg/dL' | 'mmol/L';
       meal_category: 'breakfast' | 'lunch' | 'dinner' | 'snack' | 'fourth_meal';
       nutrition_source: 'estimated' | 'manual';
@@ -279,6 +283,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      dashboard_period: ['24h', '36h', '2d', '1w'],
       glucose_unit: ['mg/dL', 'mmol/L'],
       meal_category: ['breakfast', 'lunch', 'dinner', 'snack', 'fourth_meal'],
       nutrition_source: ['estimated', 'manual'],

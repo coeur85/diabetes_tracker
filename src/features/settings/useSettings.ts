@@ -3,6 +3,8 @@ import { getSupabase } from '../../lib/supabase';
 import type { Enums, Tables } from '../../lib/database.types';
 
 export type GlucoseUnit = Enums<'glucose_unit'>;
+/** The dashboard periods that can be saved; a custom date range cannot. */
+export type DashboardPeriod = Enums<'dashboard_period'>;
 export type UserSettings = Tables<'user_settings'>;
 
 const SETTINGS_KEY = ['settings'] as const;
@@ -47,6 +49,31 @@ export function useUpdateGlucoseUnit() {
     },
     onSuccess: (data) => {
       queryClient.setQueryData(SETTINGS_KEY, data);
+    },
+  });
+}
+
+/** Saves the dashboard period on the account, for the next time the app is opened on any device. */
+export function useUpdateDashboardPeriod() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    // Same scope = one at a time, so quick changes are saved in the order they were made.
+    scope: { id: 'dashboard-period' },
+    mutationFn: async (dashboard_period: DashboardPeriod): Promise<UserSettings> => {
+      const { data, error } = await getSupabase()
+        .from('user_settings')
+        .upsert({ dashboard_period }, { onConflict: 'user_id' })
+        .select('*')
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: ({ dashboard_period }) => {
+      // Only update loaded settings: after logging out the cache must stay empty.
+      queryClient.setQueryData<UserSettings>(
+        SETTINGS_KEY,
+        (settings) => settings && { ...settings, dashboard_period },
+      );
     },
   });
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { currentTimeZone, zonedDateParts } from '../../lib/datetime';
+import { useSettings, useUpdateDashboardPeriod } from '../settings/useSettings';
 import {
   DEFAULT_PERIOD,
   PERIOD_OPTIONS,
@@ -11,16 +12,11 @@ import {
 /** sessionStorage key: the dashboard's period choice, kept until the app (tab) is closed. */
 export const SELECTION_KEY = 'dashboard-period';
 
-/** localStorage key: the last rolling option (never the custom Period), kept after the app is closed. */
-export const LAST_OPTION_KEY = 'dashboard-last-period';
-
 export interface PeriodSelection {
   option: PeriodOption;
   /** The custom range as edited, or null while it should follow the default (the week ending today). */
   edited: CustomRange | null;
 }
-
-const DEFAULT_SELECTION: PeriodSelection = { option: DEFAULT_PERIOD, edited: null };
 
 function isOption(value: unknown): value is PeriodOption {
   return PERIOD_OPTIONS.some((o) => o.value === value);
@@ -37,36 +33,24 @@ function isUsableRange(value: unknown, today: string): value is CustomRange {
   return isRange(value) && Object.keys(validateCustomRange(value, today)).length === 0;
 }
 
-/** The selection a newly opened app starts with: the last rolling option chosen, else the default. */
-function initialSelection(): PeriodSelection {
-  try {
-    const option = localStorage.getItem(LAST_OPTION_KEY);
-    if (isOption(option) && option !== 'custom') return { option, edited: null };
-  } catch {
-    // Storage unavailable: nothing was remembered.
-  }
-  return DEFAULT_SELECTION;
-}
-
 /**
- * This session's selection; when there is none, it is malformed or storage is unavailable, the last
- * rolling option chosen, or the default.
+ * This session's selection, or null when there is none, it is malformed or storage is unavailable.
  * `today` is the device's local date.
  */
 export function readSelection(
   today = zonedDateParts(new Date().toISOString(), currentTimeZone()).date,
-): PeriodSelection {
+): PeriodSelection | null {
   try {
     const raw = sessionStorage.getItem(SELECTION_KEY);
-    if (!raw) return initialSelection();
+    if (!raw) return null;
     const parsed = JSON.parse(raw) as Record<string, unknown>;
-    if (!isOption(parsed.option)) return initialSelection();
+    if (!isOption(parsed.option)) return null;
     return {
       option: parsed.option,
       edited: isUsableRange(parsed.edited, today) ? parsed.edited : null,
     };
   } catch {
-    return initialSelection();
+    return null;
   }
 }
 
@@ -76,43 +60,45 @@ function writeSelection(selection: PeriodSelection): void {
   } catch {
     // Private mode or blocked storage: the choice simply isn't remembered.
   }
-  if (selection.option === 'custom') return;
-  try {
-    localStorage.setItem(LAST_OPTION_KEY, selection.option);
-  } catch {
-    // As above.
-  }
 }
 
-/** Forget the choice, so the next account signed in on this device starts from the default. */
+/** Forget the choice, so the next account signed in on this tab starts from its own saved period. */
 export function clearSelection(): void {
   try {
     sessionStorage.removeItem(SELECTION_KEY);
   } catch {
     // Storage unavailable: nothing was stored.
   }
-  try {
-    localStorage.removeItem(LAST_OPTION_KEY);
-  } catch {
-    // As above.
-  }
 }
 
 /**
  * The dashboard's period option and custom range. Only these choices are stored, never records.
  * sessionStorage keeps both until the app is closed, so leaving the dashboard and coming back
- * restores them; localStorage keeps the last rolling option for the next time the app is opened.
+ * restores them. The last rolling option is also saved on the account (user_settings), which a
+ * newly opened app starts from; a custom range is not.
  */
 export function usePeriodSelection() {
+  const settings = useSettings();
+  const savePeriod = useUpdateDashboardPeriod();
+  // Null until something is chosen in this session: the account's saved period applies.
   const [selection, setSelection] = useState(() => readSelection());
+  const option: PeriodOption =
+    selection?.option ?? settings.data?.dashboard_period ?? DEFAULT_PERIOD;
+  const edited = selection?.edited ?? null;
   const update = (next: PeriodSelection) => {
     setSelection(next);
     writeSelection(next);
   };
   return {
-    option: selection.option,
-    edited: selection.edited,
-    setOption: (option: PeriodOption) => update({ ...selection, option }),
-    setEdited: (edited: CustomRange) => update({ ...selection, edited }),
+    option,
+    edited,
+    /** The saved period is still loading, so `option` may change: don't fetch records for it yet. */
+    isPending: selection === null && settings.isPending,
+    setOption: (next: PeriodOption) => {
+      update({ option: next, edited });
+      // If saving fails (e.g. offline) the choice still holds for this session, so no error is shown.
+      if (next !== 'custom') savePeriod.mutate(next);
+    },
+    setEdited: (range: CustomRange) => update({ option, edited: range }),
   };
 }

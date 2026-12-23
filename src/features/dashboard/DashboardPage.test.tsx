@@ -14,9 +14,11 @@ const mocks = vi.hoisted(() => ({
   fetchMealsInRange: vi.fn(),
 }));
 vi.mock('./api', () => mocks);
+const settingsMocks = vi.hoisted(() => ({ useSettings: vi.fn(), savePeriod: vi.fn() }));
 // The chart waits for settings; keep the test off the network.
 vi.mock('../settings/useSettings', () => ({
-  useSettings: () => ({ isPending: false, data: { glucose_unit: 'mg/dL' } }),
+  useSettings: settingsMocks.useSettings,
+  useUpdateDashboardPeriod: () => ({ mutate: settingsMocks.savePeriod }),
 }));
 
 const routes = [{ path: '/', element: <DashboardPage /> }];
@@ -30,9 +32,13 @@ const NOW = new Date(2026, 11, 17, 12, 0, 0);
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(NOW);
-  // The period choice is remembered in browser storage; each test starts from the default.
+  // The period choice is remembered in sessionStorage; each test starts from the default.
   sessionStorage.clear();
-  localStorage.clear();
+  settingsMocks.savePeriod.mockReset();
+  settingsMocks.useSettings.mockReturnValue({
+    isPending: false,
+    data: { glucose_unit: 'mg/dL', dashboard_period: null },
+  });
   Object.values(mocks).forEach((m) => m.mockReset());
   mocks.fetchLatestGlucose.mockResolvedValue(null);
   mocks.fetchLatestInsulin.mockResolvedValue(null);
@@ -225,6 +231,43 @@ describe('DashboardPage', () => {
 
       expect(await screen.findByRole('combobox', { name: 'Period' })).toHaveValue('1w');
       expect(lastRange()).toEqual(rollingFetchRange(168, NOW));
+    });
+
+    it('starts from the period saved on the account, without fetching another one first', async () => {
+      settingsMocks.useSettings.mockReturnValue({ isPending: true, data: undefined });
+      const first = renderRoutes(routes, '/');
+      await screen.findByText('No readings yet');
+      expect(mocks.fetchGlucoseInRange).not.toHaveBeenCalled();
+      first.unmount();
+
+      settingsMocks.useSettings.mockReturnValue({
+        isPending: false,
+        data: { glucose_unit: 'mg/dL', dashboard_period: '1w' },
+      });
+      renderRoutes(routes, '/');
+      expect(select()).toHaveValue('1w');
+      await screen.findByText('Nothing logged in this period.');
+      expect(mocks.fetchGlucoseInRange).toHaveBeenCalledTimes(1);
+      expect(lastRange()).toEqual(rollingFetchRange(168, NOW));
+    });
+
+    it('uses the default when the settings cannot be loaded', async () => {
+      settingsMocks.useSettings.mockReturnValue({ isPending: false, isError: true });
+      renderRoutes(routes, '/');
+      expect(select()).toHaveValue('36h');
+      await screen.findByText('Nothing logged in this period.');
+    });
+
+    it('saves a chosen rolling period on the account, but not Period or its dates', async () => {
+      const user = userEvent.setup();
+      renderRoutes(routes, '/');
+      await screen.findByText('Nothing logged in this period.');
+      await user.selectOptions(select(), '1 week');
+      expect(settingsMocks.savePeriod.mock.calls).toEqual([['1w']]);
+
+      await user.selectOptions(select(), 'Period');
+      fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-12-15' } });
+      expect(settingsMocks.savePeriod).toHaveBeenCalledTimes(1);
     });
 
     it('remembers an edited date range', async () => {

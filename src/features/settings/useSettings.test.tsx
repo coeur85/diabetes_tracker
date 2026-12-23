@@ -1,0 +1,54 @@
+import type { ReactNode } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { useSettings, useUpdateDashboardPeriod } from './useSettings';
+
+const mocks = vi.hoisted(() => ({ maybeSingle: vi.fn(), upsert: vi.fn() }));
+vi.mock('../../lib/supabase', () => ({
+  getSupabase: () => ({
+    from: () => ({
+      select: () => ({ maybeSingle: mocks.maybeSingle }),
+      upsert: (values: unknown) => ({ select: () => ({ single: () => mocks.upsert(values) }) }),
+    }),
+  }),
+}));
+
+const row = { user_id: 'u1', glucose_unit: 'mmol/L', dashboard_period: null };
+
+function setup() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
+  return { client, wrapper };
+}
+
+describe('useUpdateDashboardPeriod', () => {
+  beforeEach(() => {
+    mocks.maybeSingle.mockReset().mockResolvedValue({ data: row, error: null });
+    mocks.upsert
+      .mockReset()
+      .mockResolvedValue({ data: { ...row, dashboard_period: '1w' }, error: null });
+  });
+
+  it('saves only the period and updates the loaded settings', async () => {
+    const { wrapper } = setup();
+    const { result } = renderHook(
+      () => ({ settings: useSettings(), save: useUpdateDashboardPeriod() }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.settings.data).toEqual(row));
+    await act(() => result.current.save.mutateAsync('1w'));
+    expect(mocks.upsert).toHaveBeenCalledWith({ dashboard_period: '1w' });
+    await waitFor(() =>
+      expect(result.current.settings.data).toEqual({ ...row, dashboard_period: '1w' }),
+    );
+  });
+
+  it('leaves an empty cache empty, e.g. when a save finishes after logging out', async () => {
+    const { client, wrapper } = setup();
+    const { result } = renderHook(() => useUpdateDashboardPeriod(), { wrapper });
+    await act(() => result.current.mutateAsync('1w'));
+    expect(client.getQueryData(['settings'])).toBeUndefined();
+  });
+});
