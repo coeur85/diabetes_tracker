@@ -92,8 +92,12 @@ export function usePeriodSelection() {
   return {
     option,
     edited,
-    /** The saved period is still loading, so `option` may change: don't fetch records for it yet. */
-    isPending: selection === null && settings.isPending,
+    /**
+     * The saved period is loading for the first time, so `option` may change: don't fetch records
+     * for it yet. Not for later attempts: after a failure the chart's own useSettings retries on
+     * mount, and hiding the chart again would repeat that endlessly.
+     */
+    isPending: selection === null && settings.isPending && !settings.isFetched,
     setOption: (next: PeriodOption) => {
       update({ option: next, edited });
       // If saving fails (e.g. offline) the choice still holds for this session, so no error is shown.

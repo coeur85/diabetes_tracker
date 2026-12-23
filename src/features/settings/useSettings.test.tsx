@@ -51,4 +51,13 @@ describe('useUpdateDashboardPeriod', () => {
     await act(() => result.current.mutateAsync('1w'));
     expect(client.getQueryData(['settings'])).toBeUndefined();
   });
+
+  it("does not change another account's settings when a save finishes after switching", async () => {
+    const { client, wrapper } = setup();
+    const other = { ...row, user_id: 'u2' };
+    client.setQueryData(['settings'], other);
+    const { result } = renderHook(() => useUpdateDashboardPeriod(), { wrapper });
+    await act(() => result.current.mutateAsync('1w'));
+    expect(client.getQueryData(['settings'])).toEqual(other);
+  });
 });

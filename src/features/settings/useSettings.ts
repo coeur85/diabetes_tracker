@@ -68,11 +68,11 @@ export function useUpdateDashboardPeriod() {
       if (error) throw error;
       return data;
     },
-    onSuccess: ({ dashboard_period }) => {
-      // Only update loaded settings: after logging out the cache must stay empty.
-      queryClient.setQueryData<UserSettings>(
-        SETTINGS_KEY,
-        (settings) => settings && { ...settings, dashboard_period },
+    onSuccess: ({ user_id, dashboard_period }) => {
+      // Only update this account's loaded settings: a save can finish after logging out, when the
+      // cache is empty or holds the next account's.
+      queryClient.setQueryData<UserSettings>(SETTINGS_KEY, (settings) =>
+        settings?.user_id === user_id ? { ...settings, dashboard_period } : settings,
       );
     },
   });
