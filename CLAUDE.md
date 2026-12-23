@@ -69,7 +69,8 @@ npm run test:e2e            # Playwright smoke; needs local Supabase running
   Latest reading/injection and the add tiles are hidden when Period is selected. The choice is
   kept in sessionStorage (`usePeriodSelection.ts`; option and dates only) until the app is closed;
   the last option other than Period is also saved on the account (`user_settings.dashboard_period`),
-  so reopening the app on any device restores it. Logging out clears the session's choice. A saved range that no longer validates falls back to the default range.
+  so reopening the app on any device restores it. Logging out clears the session's choice. A saved
+  range that no longer validates falls back to the default range.
 - `supabase/functions/estimate-meal/`: Edge Function (Deno) that estimates meal nutrition through
   OpenRouter. `estimate.ts` is pure and runtime-agnostic (CORS, signed-in-user check, validation,
   prompt, totals; limits mirror `src/lib/limits.ts`); `openrouter.ts` makes the model call (the

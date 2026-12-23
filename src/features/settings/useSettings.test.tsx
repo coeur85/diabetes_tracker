@@ -1,7 +1,12 @@
 import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { useSettings, useUpdateDashboardPeriod } from './useSettings';
+import {
+  periodSavesSettled,
+  useSettings,
+  useUpdateDashboardPeriod,
+  useUpdateGlucoseUnit,
+} from './useSettings';
 
 const mocks = vi.hoisted(() => ({ maybeSingle: vi.fn(), upsert: vi.fn() }));
 vi.mock('../../lib/supabase', () => ({
@@ -59,5 +64,47 @@ describe('useUpdateDashboardPeriod', () => {
     const { result } = renderHook(() => useUpdateDashboardPeriod(), { wrapper });
     await act(() => result.current.mutateAsync('1w'));
     expect(client.getQueryData(['settings'])).toEqual(other);
+
+    const unit = renderHook(() => useUpdateGlucoseUnit(), { wrapper });
+    await act(() => unit.result.current.mutateAsync('mmol/L'));
+    expect(client.getQueryData(['settings'])).toEqual(other);
+  });
+});
+
+describe('periodSavesSettled', () => {
+  it('waits for the running save and the one queued behind it', async () => {
+    const { client, wrapper } = setup();
+    const finish: (() => void)[] = [];
+    mocks.upsert.mockReset().mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish.push(() => resolve({ data: row, error: null }));
+        }),
+    );
+    const { result } = renderHook(() => useUpdateDashboardPeriod(), { wrapper });
+    act(() => {
+      result.current.mutate('24h');
+      result.current.mutate('1w');
+    });
+    const settled = vi.fn();
+    const waiting = periodSavesSettled(client).then(settled);
+
+    await waitFor(() => expect(finish).toHaveLength(1));
+    act(() => finish[0]!());
+    await waitFor(() => expect(finish).toHaveLength(2));
+    expect(mocks.upsert).toHaveBeenLastCalledWith({ dashboard_period: '1w' });
+    expect(settled).not.toHaveBeenCalled();
+
+    act(() => finish[1]!());
+    await waiting;
+  });
+
+  it('gives up after the timeout', async () => {
+    const { client, wrapper } = setup();
+    mocks.upsert.mockReset().mockReturnValue(new Promise(() => {}));
+    const { result } = renderHook(() => useUpdateDashboardPeriod(), { wrapper });
+    act(() => result.current.mutate('1w'));
+    await periodSavesSettled(client, 20);
+    expect(client.isMutating()).toBe(1);
   });
 });
