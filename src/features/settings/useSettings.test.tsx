@@ -87,7 +87,8 @@ describe('periodSavesSettled', () => {
       result.current.mutate('1w');
     });
     const settled = vi.fn();
-    const waiting = periodSavesSettled(client).then(settled);
+    // Longer than the test timeout, so this fails if only the timeout resolves it.
+    const waiting = periodSavesSettled(client, 10_000).then(settled);
 
     await waitFor(() => expect(finish).toHaveLength(1));
     act(() => finish[0]!());
