@@ -6,7 +6,7 @@ import { ActivitySpine } from './ActivitySpine';
 import { activityCounts, usePeriodActivity } from './hooks';
 import { spansDays, type ResolvedPeriod } from './period';
 
-/** Everything logged in the period, earliest first, with day headings when it covers more than one day. */
+/** Everything logged in the period, newest first, with day headings when it covers more than one day. */
 export function ActivityLog({
   period,
   now,

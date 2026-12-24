@@ -229,8 +229,9 @@ project changes, update it.
 
 Password reset: Supabase dashboard -> Authentication -> Users.
 
-Rollback: revert the change on the `production` branch to redeploy the previous app. Migrations are
-forward-only; to undo one, write a new migration.
+Rollback: revert the change on the `production` branch to redeploy the previous app, but keep every
+applied file in `supabase/migrations/`: `supabase db push` stops the deploy if one is missing.
+Migrations are forward-only; to undo one, write a new migration.
 
 A Worker rollback does not touch the `estimate-meal` Edge Function: it stays callable by signed-in
 users. To stop all calls to OpenRouter, delete the function

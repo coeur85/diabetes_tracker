@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { currentTimeZone, zonedDateParts } from '../../lib/datetime';
+import { useSettings, useUpdateDashboardPeriod } from '../settings/useSettings';
 import {
   DEFAULT_PERIOD,
   PERIOD_OPTIONS,
@@ -17,8 +18,6 @@ export interface PeriodSelection {
   edited: CustomRange | null;
 }
 
-const DEFAULT_SELECTION: PeriodSelection = { option: DEFAULT_PERIOD, edited: null };
-
 function isOption(value: unknown): value is PeriodOption {
   return PERIOD_OPTIONS.some((o) => o.value === value);
 }
@@ -35,23 +34,23 @@ function isUsableRange(value: unknown, today: string): value is CustomRange {
 }
 
 /**
- * The stored selection, or the default when there is none, it is malformed or storage is unavailable.
+ * This session's selection, or null when there is none, it is malformed or storage is unavailable.
  * `today` is the device's local date.
  */
 export function readSelection(
   today = zonedDateParts(new Date().toISOString(), currentTimeZone()).date,
-): PeriodSelection {
+): PeriodSelection | null {
   try {
     const raw = sessionStorage.getItem(SELECTION_KEY);
-    if (!raw) return DEFAULT_SELECTION;
+    if (!raw) return null;
     const parsed = JSON.parse(raw) as Record<string, unknown>;
-    if (!isOption(parsed.option)) return DEFAULT_SELECTION;
+    if (!isOption(parsed.option)) return null;
     return {
       option: parsed.option,
       edited: isUsableRange(parsed.edited, today) ? parsed.edited : null,
     };
   } catch {
-    return DEFAULT_SELECTION;
+    return null;
   }
 }
 
@@ -63,7 +62,7 @@ function writeSelection(selection: PeriodSelection): void {
   }
 }
 
-/** Forget the choice, so the next account signed in on this tab starts from the default. */
+/** Forget the choice, so the next account signed in on this tab starts from its own saved period. */
 export function clearSelection(): void {
   try {
     sessionStorage.removeItem(SELECTION_KEY);
@@ -73,19 +72,37 @@ export function clearSelection(): void {
 }
 
 /**
- * The dashboard's period option and custom range. Only these choices are stored (never records),
- * in sessionStorage, so leaving the dashboard and coming back keeps them until the app is closed.
+ * The dashboard's period option and custom range. Only these choices are stored, never records.
+ * sessionStorage keeps both until the app is closed, so leaving the dashboard and coming back
+ * restores them. The last rolling option is also saved on the account (user_settings), which a
+ * newly opened app starts from; a custom range is not.
  */
 export function usePeriodSelection() {
+  const settings = useSettings();
+  const savePeriod = useUpdateDashboardPeriod();
+  // Null until something is chosen in this session: the account's saved period applies.
   const [selection, setSelection] = useState(() => readSelection());
+  const option: PeriodOption =
+    selection?.option ?? settings.data?.dashboard_period ?? DEFAULT_PERIOD;
+  const edited = selection?.edited ?? null;
   const update = (next: PeriodSelection) => {
     setSelection(next);
     writeSelection(next);
   };
   return {
-    option: selection.option,
-    edited: selection.edited,
-    setOption: (option: PeriodOption) => update({ ...selection, option }),
-    setEdited: (edited: CustomRange) => update({ ...selection, edited }),
+    option,
+    edited,
+    /**
+     * The saved period is loading for the first time, so `option` may change: don't fetch records
+     * for it yet. Not for later attempts: after a failure the chart's own useSettings retries on
+     * mount, and hiding the chart again would repeat that endlessly.
+     */
+    isPending: selection === null && settings.isPending && !settings.isFetched,
+    setOption: (next: PeriodOption) => {
+      update({ option: next, edited });
+      // If saving fails (e.g. offline) the choice still holds for this session, so no error is shown.
+      if (next !== 'custom') savePeriod.mutate(next);
+    },
+    setEdited: (range: CustomRange) => update({ option, edited: range }),
   };
 }

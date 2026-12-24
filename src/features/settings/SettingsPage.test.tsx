@@ -43,7 +43,7 @@ function renderSettings() {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  return { clear };
+  return { clear, queryClient };
 }
 
 beforeEach(() => {
@@ -97,5 +97,26 @@ describe('SettingsPage', () => {
     expect(mocks.signOut.mock.invocationCallOrder[0]).toBeLessThan(
       clear.mock.invocationCallOrder[0] as number,
     );
+  });
+
+  it('lets a dashboard period save finish before signing out', async () => {
+    mocks.maybeSingle.mockResolvedValue({ data: row('mg/dL'), error: null });
+    mocks.signOut.mockResolvedValue({ error: null });
+    const user = userEvent.setup();
+    const { queryClient } = renderSettings();
+    let finish!: () => void;
+    const save = queryClient
+      .getMutationCache()
+      .build(queryClient, {
+        mutationKey: ['save-dashboard-period'],
+        mutationFn: () => new Promise<void>((resolve) => (finish = resolve)),
+      })
+      .execute(undefined);
+    await user.click(await screen.findByRole('button', { name: 'Log out' }));
+    expect(mocks.signOut).not.toHaveBeenCalled();
+    finish();
+    await save;
+    expect(await screen.findByText('Login screen')).toBeInTheDocument();
+    expect(mocks.signOut).toHaveBeenCalledTimes(1);
   });
 });

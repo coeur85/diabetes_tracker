@@ -28,7 +28,7 @@ function entryLabel(item: ActivityItem, time: string): string {
 }
 
 /**
- * Entries, earliest first, as one continuous vertical line with a type-coloured node per entry.
+ * Entries, in the order given, as one continuous vertical line with a type-coloured node per entry.
  * The line is drawn in each row's node column, so rows butt together without gaps;
  * the first and last rows start and stop at their node so no line dangles.
  */
@@ -102,7 +102,7 @@ function dayHeading(key: string, today: string): string {
 }
 
 /**
- * The entries as a spine, or, with `groupByDay`, one spine per local day under a small heading.
+ * The entries (newest first) as a spine, or, with `groupByDay`, one spine per local day under a small heading.
  * Each entry is grouped by its calendar date in its own recorded zone; `today` is the device's local date.
  */
 export function ActivitySpine({
@@ -126,7 +126,7 @@ export function ActivitySpine({
   // the newest run of a date keeps the bare date and older runs add their number counted from the
   // newest, which stays put as old entries leave (a new run of the same date can still shift it).
   const runs = new Map<string, number>();
-  for (const group of [...groups].reverse()) {
+  for (const group of groups) {
     group.run = (runs.get(group.date) ?? 0) + 1;
     runs.set(group.date, group.run);
   }

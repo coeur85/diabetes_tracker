@@ -2,7 +2,7 @@
 -- SQLSTATEs: 23514 check_violation, 23502 not_null_violation,
 -- 22P02 invalid_text_representation (bad enum), 22003 numeric_value_out_of_range.
 begin;
-select plan(47);
+select plan(51);
 
 insert into auth.users (id, email) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'a@example.test');
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}', true);
@@ -64,6 +64,12 @@ select throws_ok($$insert into public.insulin_injections (occurred_at, time_zone
 select throws_ok($$insert into public.insulin_injections (occurred_at, time_zone) values (now() - interval '1 hour', repeat('z', 65))$$, '23514', null, '65-character time_zone rejected (insulin)');
 select throws_ok($$insert into public.glucose_readings (occurred_at, time_zone, value, unit) values (now() - interval '1 hour', '  ', 100, 'mg/dL')$$, '23514', null, 'blank time_zone rejected (glucose)');
 select throws_ok($$insert into public.meals (occurred_at, time_zone, category, description) values (now() - interval '1 hour', '', 'lunch', 'x')$$, '23514', null, 'empty time_zone rejected (meals)');
+
+-- saved dashboard period: rolling options only, never a custom range (4) -----------
+select lives_ok($$insert into public.user_settings (glucose_unit) values ('mg/dL')$$, 'settings without a dashboard period are accepted (currently deployed app)');
+select is((select dashboard_period::text from public.user_settings), null, 'dashboard_period defaults to null');
+select is(enum_range(null::public.dashboard_period)::text, '{24h,36h,2d,1w}', 'dashboard_period has exactly the rolling options');
+select throws_ok($$update public.user_settings set dashboard_period = 'custom'$$, '22P02', null, 'a custom dashboard period is rejected by the enum');
 
 reset role;
 select * from finish();

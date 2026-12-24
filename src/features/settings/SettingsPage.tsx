@@ -7,7 +7,12 @@ import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { getSupabase } from '../../lib/supabase';
 import { clearSelection } from '../dashboard/usePeriodSelection';
 import { toUserMessage } from '../../lib/errors';
-import { useSettings, useUpdateGlucoseUnit, type GlucoseUnit } from './useSettings';
+import {
+  periodSavesSettled,
+  useSettings,
+  useUpdateGlucoseUnit,
+  type GlucoseUnit,
+} from './useSettings';
 
 const UNIT_OPTIONS = [
   { value: 'mg/dL', label: 'mg/dL' },
@@ -24,6 +29,7 @@ export default function SettingsPage() {
   const logOut = async () => {
     setLoggingOut(true);
     try {
+      await periodSavesSettled(queryClient);
       // 'local' removes the session on this device before calling the server, so
       // logging out works offline too ('global' keeps the session if the request fails).
       await getSupabase().auth.signOut({ scope: 'local' });
