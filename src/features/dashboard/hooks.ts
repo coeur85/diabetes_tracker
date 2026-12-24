@@ -18,7 +18,7 @@ export type ActivityItem =
   | ({ kind: 'insulin' } & InsulinInjection)
   | ({ kind: 'meal' } & Meal);
 
-/** Merges the rows of each type into one list, oldest first, so the period reads top to bottom (ties broken by id for a stable order). */
+/** Merges the rows of each type into one list, oldest first (ties broken by id for a stable order). */
 export function mergeActivity(
   glucose: readonly GlucoseReading[],
   insulin: readonly InsulinInjection[],
@@ -84,7 +84,7 @@ export function useLatestInjection() {
   return useQuery({ queryKey: [...latestKey, 'insulin'], queryFn: fetchLatestInsulin });
 }
 
-/** Glucose, insulin and meals in the period, in three parallel queries (glucose shared with the chart). */
+/** Glucose, insulin and meals in the period, newest first, in three parallel queries (glucose shared with the chart). */
 export function usePeriodActivity(period: ResolvedPeriod) {
   const glucose = usePeriodGlucose(period);
   // Separate useQuery calls rather than useQueries: a useQueries observer is replaced when its key
@@ -111,7 +111,7 @@ export function usePeriodActivity(period: ResolvedPeriod) {
           inWindow(glucose.data, range),
           inWindow(insulin.data, range),
           inWindow(meals.data, range),
-        )
+        ).reverse() // mergeActivity returns a new array, oldest first (the report relies on that).
       : undefined;
 
   const refetch = () =>

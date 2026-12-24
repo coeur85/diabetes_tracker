@@ -8,6 +8,7 @@ import {
   SettingsIcon,
 } from '../../components/ui/Icons';
 import { LinkButton } from '../../components/ui/LinkButton';
+import { ListSkeleton } from '../../components/ui/ListSkeleton';
 import { currentTimeZone, formatRelative, zonedDateParts } from '../../lib/datetime';
 import { useNow } from '../../lib/useNow';
 import { glucoseValueText } from '../glucose/schema';
@@ -33,13 +34,13 @@ export default function DashboardPage() {
   const injection = useLatestInjection();
   const timeZone = currentTimeZone();
   const today = zonedDateParts(now.toISOString(), timeZone).date;
-  // Remembered until the app is closed, so opening an entry and coming back keeps the period.
-  const { option, setOption, edited, setEdited } = usePeriodSelection();
+  // Remembered when opening an entry and coming back, and (except a custom range) saved on the account.
+  const { option, setOption, edited, setEdited, isPending } = usePeriodSelection();
   // Null until the dates are edited, so the default range follows "today" if the page stays open overnight.
   const custom = edited ?? defaultCustomRange(today);
   const isCustom = option === 'custom';
   const errors = isCustom ? validateCustomRange(custom, today) : {};
-  const period = resolvePeriod(option, custom, now, timeZone);
+  const period = isPending ? null : resolvePeriod(option, custom, now, timeZone);
 
   let latestReading;
   if (glucose.isPending) {
@@ -147,6 +148,7 @@ export default function DashboardPage() {
         </div>
       ) : null}
 
+      {isPending ? <ListSkeleton rows={4} /> : null}
       {period ? <GlucoseChart period={period} /> : null}
 
       {isCustom ? null : (

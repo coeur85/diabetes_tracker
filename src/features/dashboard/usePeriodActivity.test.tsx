@@ -49,6 +49,6 @@ describe('usePeriodActivity', () => {
 
     expect(mocks.fetchInsulinInRange).toHaveBeenCalledTimes(2);
     expect(result.current.isPending).toBe(false);
-    expect(result.current.items?.map((item) => item.id)).toEqual(['g1', 'i1', 'm1']);
+    expect(result.current.items?.map((item) => item.id)).toEqual(['m1', 'i1', 'g1']);
   });
 });

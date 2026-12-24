@@ -14,9 +14,11 @@ const mocks = vi.hoisted(() => ({
   fetchMealsInRange: vi.fn(),
 }));
 vi.mock('./api', () => mocks);
+const settingsMocks = vi.hoisted(() => ({ useSettings: vi.fn(), savePeriod: vi.fn() }));
 // The chart waits for settings; keep the test off the network.
 vi.mock('../settings/useSettings', () => ({
-  useSettings: () => ({ isPending: false, data: { glucose_unit: 'mg/dL' } }),
+  useSettings: settingsMocks.useSettings,
+  useUpdateDashboardPeriod: () => ({ mutate: settingsMocks.savePeriod }),
 }));
 
 const routes = [{ path: '/', element: <DashboardPage /> }];
@@ -32,6 +34,11 @@ beforeEach(() => {
   vi.setSystemTime(NOW);
   // The period choice is remembered in sessionStorage; each test starts from the default.
   sessionStorage.clear();
+  settingsMocks.savePeriod.mockReset();
+  settingsMocks.useSettings.mockReturnValue({
+    isPending: false,
+    data: { glucose_unit: 'mg/dL', dashboard_period: null },
+  });
   Object.values(mocks).forEach((m) => m.mockReset());
   mocks.fetchLatestGlucose.mockResolvedValue(null);
   mocks.fetchLatestInsulin.mockResolvedValue(null);
@@ -108,7 +115,7 @@ describe('DashboardPage', () => {
     await screen.findByText('No readings yet');
   });
 
-  it('lists the period oldest first on the spine, with links and a count line', async () => {
+  it('lists the period newest first on the spine, with links and a count line', async () => {
     mocks.fetchGlucoseInRange.mockResolvedValue([
       { id: 'g1', occurred_at: ago(10), time_zone: zone, value: 142, unit: 'mg/dL' },
       { id: 'g2', occurred_at: ago(50), time_zone: zone, value: 98, unit: 'mg/dL' },
@@ -132,17 +139,17 @@ describe('DashboardPage', () => {
     expect(within(list).getAllByRole('listitem')).toHaveLength(4);
     const links = within(list).getAllByRole('link');
     expect(links.map((l) => l.getAttribute('href'))).toEqual([
-      '/glucose/g2?from=/',
-      '/insulin/i1?from=/',
-      '/meals/m1?from=/',
       '/glucose/g1?from=/',
+      '/meals/m1?from=/',
+      '/insulin/i1?from=/',
+      '/glucose/g2?from=/',
     ]);
-    expect(links[0]?.getAttribute('aria-label')).toMatch(/^98 mg\/dL at /);
-    expect(links[1]).toHaveTextContent('Insulin · 1 unit');
-    expect(links[1]?.getAttribute('aria-label')).toMatch(/^Insulin 1 unit at /);
-    expect(links[2]).toHaveTextContent('Breakfast');
-    expect(links[2]).toHaveTextContent('Oats');
-    expect(links[3]?.getAttribute('aria-label')).toMatch(/^142 mg\/dL at /);
+    expect(links[3]?.getAttribute('aria-label')).toMatch(/^98 mg\/dL at /);
+    expect(links[2]).toHaveTextContent('Insulin · 1 unit');
+    expect(links[2]?.getAttribute('aria-label')).toMatch(/^Insulin 1 unit at /);
+    expect(links[1]).toHaveTextContent('Breakfast');
+    expect(links[1]).toHaveTextContent('Oats');
+    expect(links[0]?.getAttribute('aria-label')).toMatch(/^142 mg\/dL at /);
     expect(screen.getByText('1 meal · 2 readings · 1 injection')).toBeInTheDocument();
   });
 
@@ -224,6 +231,43 @@ describe('DashboardPage', () => {
 
       expect(await screen.findByRole('combobox', { name: 'Period' })).toHaveValue('1w');
       expect(lastRange()).toEqual(rollingFetchRange(168, NOW));
+    });
+
+    it('starts from the period saved on the account, without fetching another one first', async () => {
+      settingsMocks.useSettings.mockReturnValue({ isPending: true, data: undefined });
+      const first = renderRoutes(routes, '/');
+      await screen.findByText('No readings yet');
+      expect(mocks.fetchGlucoseInRange).not.toHaveBeenCalled();
+      first.unmount();
+
+      settingsMocks.useSettings.mockReturnValue({
+        isPending: false,
+        data: { glucose_unit: 'mg/dL', dashboard_period: '1w' },
+      });
+      renderRoutes(routes, '/');
+      expect(select()).toHaveValue('1w');
+      await screen.findByText('Nothing logged in this period.');
+      expect(mocks.fetchGlucoseInRange).toHaveBeenCalledTimes(1);
+      expect(lastRange()).toEqual(rollingFetchRange(168, NOW));
+    });
+
+    it('uses the default when the settings cannot be loaded', async () => {
+      settingsMocks.useSettings.mockReturnValue({ isPending: false, isError: true });
+      renderRoutes(routes, '/');
+      expect(select()).toHaveValue('36h');
+      await screen.findByText('Nothing logged in this period.');
+    });
+
+    it('saves a chosen rolling period on the account, but not Period or its dates', async () => {
+      const user = userEvent.setup();
+      renderRoutes(routes, '/');
+      await screen.findByText('Nothing logged in this period.');
+      await user.selectOptions(select(), '1 week');
+      expect(settingsMocks.savePeriod.mock.calls).toEqual([['1w']]);
+
+      await user.selectOptions(select(), 'Period');
+      fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-12-15' } });
+      expect(settingsMocks.savePeriod).toHaveBeenCalledTimes(1);
     });
 
     it('remembers an edited date range', async () => {
@@ -330,7 +374,7 @@ describe('DashboardPage', () => {
       await screen.findAllByRole('list');
       // 36 hours back from noon: g3 (60 h) is outside, g2 is yesterday, g1 today.
       const headings = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
-      expect(headings).toEqual(['Yesterday', 'Today']);
+      expect(headings).toEqual(['Today', 'Yesterday']);
 
       await user.selectOptions(select(), 'Period');
       fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-12-17' } });
